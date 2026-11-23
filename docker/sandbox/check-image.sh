@@ -36,9 +36,9 @@ cp "$work/main.rs" "$work/project/src/main.rs"
 (cd "$work/project" && cargo build --offline --quiet) || fail "cargo offline build"
 [ "$("$work/project/target/debug/sandbox-check")" = cargo-ok ] || fail "cargo execution"
 
-OPENSPEC_TELEMETRY=0 openspec --version | grep -qx '2.0.0' || fail "OpenSpec version"
-pnpm --version | grep -qx '11.28.12' || fail "pnpm version"
-uv --version | grep -qE '^uv 0\.13\.8( |$)' || fail "uv version"
+OPENSPEC_TELEMETRY=0 openspec --version | grep -qx '2.1.1' || fail "OpenSpec version"
+pnpm --version | grep -qx '11.29.0' || fail "pnpm version"
+uv --version | grep -qE '^uv 0\.13\.9( |$)' || fail "uv version"
 obscura --version | grep -qx 'obscura 0.2.7' || fail "Obscura version"
 
 # Verify the default CDP origin boundary without publishing a port.
