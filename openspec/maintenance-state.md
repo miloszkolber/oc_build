@@ -1,5 +1,20 @@
 # Maintenance state
 
+## Run 2026-11-23
+
+Starting revision `7c9ae6e`. The release pipeline had already adopted [OpenChamber 2.8.0](https://github.com/openchamber/openchamber/releases/tag/v2.8.0) (release `454081447`, asset digest `sha256:21e5cdb3d6502f61ad5d8ff74689336af475106a06e7dcfb372405d4f6dbde21`): canonical `2.8.0-r454081447` and `latest` both resolve to `sha256:2d14332d4989f63f2dd078ea9936b7337e15887a97d342d9fbe32bd73c9ba857`, and the deployment runs it healthy with the external OpenCode at 2.3.2. The 191-commit, 300-file comparison was inspected at release-note and file-count level only; merged source history, advisories and full runtime closure were not re-audited this run.
+
+| Area | Evidence inspected | Disposition |
+| --- | --- | --- |
+| Bun | [1.4.5 release](https://github.com/oven-sh/bun/releases/tag/bun-v1.4.5), 24-commit comparison, blog security notes | Security release (HTTP/3, TLS, DNS, Zstandard; lsquic, c-ares, SQLite, llhttp, BoringSSL). Sandbox bumped in `454fbab`; the app image's Bun is build-time-only and absent from the runtime closure (verified), so its base stays 1.4.4 |
+| uv | [0.13.9 release](https://github.com/astral-sh/uv/releases/tag/0.13.9), 19-commit comparison | Wheel-name mismatch rejection plus marker/lockfile fixes; MSRV raise does not affect image consumption. Bumped from 0.13.8 |
+| pnpm | [11.29.0 release](https://github.com/pnpm/pnpm/releases/tag/v11.29.0) | OTP config leak, local filesystem subdependency rejection, `blockExoticSubdeps` lockfile enforcement, HTTPS/loopback credential transport. Bumped from 11.28.12; placeholder registry now fails as `ERR_INVALID_URL` rather than the 11.28 message, still fail-closed. pnpm 12 stays deferred in the backlog |
+| OpenSpec | [2.1.0](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.1.0), [2.1.1](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.1.1), 17-commit comparison | Skills install from the CLI without Git; validation and archive workflows unchanged. Bumped from 2.0.0 and strict validation passes |
+| Base indexes | Registry resolution on 2026-11-23 | Debian, Node, Go, distroless and rust indexes unchanged from the 2026-11-16 record; uv and bun move with their version pins |
+| Dependabot | Root Actions configuration and PR list | No open PRs; checkout v7.0.1, setup-bun v2.2.0 and upload-artifact v7.0.2 remain current |
+
+Sandbox CI `45115653347` published `sha256:06d15a0f4c151e352927cd408966c8a1f63227d440c247fd6b1e116412383146`; documentation CI `45115653191` passed. The deployment's sandbox service pulled the image and reported Bun 1.4.5, pnpm 11.29.0, uv 0.13.9 and OpenSpec 2.1.1. This run did not review the 2.8.0 merged source history or perform a full advisory and closure audit; those remain pending, not assumed.
+
 ## Run 2026-11-20: failed build repair
 
 Starting revision `54e7e6a`. Scheduled Build runs 44665863773 and 44728488335 failed on the new OpenChamber 2.7.3 release: its tarball replaced `server/` and `bin/` with a prebuilt `build/` layout, so `self-update.patch` found no target and the strict zero-fuzz build failed closed. Implementation `416cb49` retargets both patches to the compiled files, copies `build/` and `dist/`, and moves the entrypoint CLI to `build/bin/cli.js`. The 2.7.3 asset SHA-256 matched `2a62802ebf8691e5c4a430c4128f5099071a60c46c71c7a059619d50c554208c`; both patches verified offline with zero fuzz; the local image passed the real check; Build 44740027533 published and promoted digest `sha256:56ab5acf…`, and the deployment recreated on it with 2.7.3 healthy, the update-check endpoint returning no update, and the home-repository opt-in verified with and without the variable. This repair did not review 2.7.3's merged source history, advisories or full runtime closure.

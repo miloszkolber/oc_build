@@ -4,4 +4,4 @@ Reviewed releases and consumers: [Bun 1.4.5](https://github.com/oven-sh/bun/rele
 
 The rebuilt sandbox passed its offline non-root image check, printing Bun 1.4.5, pnpm 11.29.0, uv 0.13.9 and OpenSpec 2.1.1. Isolated fixtures confirmed the retained security behavior: uv credentials and lock still create with mode 0600 under umask 000; a project registry URL containing a placeholder fails the install with `ERR_INVALID_URL` instead of resolving from another registry (the 11.28.x explicit message became an invalid-URL failure, preserving fail-closed behavior); `pnpm config set otp` fails; Bun 1.4.5 executes. The documentation checker, nine checker tests, strict OpenSpec 2.1.1 validation and 43 release/latest tests passed inside the rebuilt image.
 
-Publication, rollout and digests are recorded after CI.
+Sandbox CI 45115653347 and documentation CI 45115653191 passed on 454fbab. Published sandbox `latest` is `sha256:06d15a0f4c151e352927cd408966c8a1f63227d440c247fd6b1e116412383146` with the expected revision label; the deployment pulled it and reported Bun 1.4.5, pnpm 11.29.0, uv 0.13.9 and OpenSpec 2.1.1 through the sandbox service.
