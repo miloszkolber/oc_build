@@ -15,8 +15,8 @@ Copied from pinned upstream images so the runtime needs no package downloader fo
 | Rust and Cargo 1.100.0 | `rust:1-bookworm` digest-pinned | Rust development and native builds |
 | Node 22 + npm | `node:22-bookworm-slim` base | OpenChamber bundle, rembric, QA tooling |
 | pnpm 11.29.0 | `npm install -g` at build | JavaScript package management |
-| uv 0.13.9 + uvx | `ghcr.io/astral-sh/uv:0.13.9` | Python env/deps, uncanny_lab |
-| OpenSpec 2.1.1 | `@fission-ai/openspec@2.1.1` | spec-driven change validation |
+| uv 0.13.10 + uvx | `ghcr.io/astral-sh/uv:0.13.10` | Python env/deps, uncanny_lab |
+| OpenSpec 2.2.0 | `@fission-ai/openspec@2.2.0` | spec-driven change validation |
 | Obscura 0.2.7 | `h4ckf0r0day/obscura` release, SHA-256 pinned | headless browser engine and CDP server |
 | playwright-core 1.65.1 | npm install, no browser download | scripted interaction over Obscura CDP |
 

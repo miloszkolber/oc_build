@@ -11,7 +11,7 @@
 
 FROM mirror.gcr.io/oven/bun:1.4.5 AS bun
 FROM mirror.gcr.io/library/golang:1.27-bookworm AS go
-FROM ghcr.io/astral-sh/uv:0.13.9 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
 FROM mirror.gcr.io/library/rust:1-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS rust
 
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS sandbox
@@ -55,7 +55,7 @@ COPY --from=uv /uvx /usr/local/bin/uvx
 COPY --from=rust /usr/local/rustup /opt/rustup
 COPY --from=rust /usr/local/cargo/bin /opt/rust/bin
 
-RUN npm install --global --no-audit --no-fund pnpm@11.29.0 @fission-ai/openspec@2.1.1 \
+RUN npm install --global --no-audit --no-fund pnpm@11.29.0 @fission-ai/openspec@2.2.0 \
     && rm -f /usr/local/bin/pnpm \
     && printf '#!/bin/sh\nexec node /usr/local/lib/node_modules/pnpm/bin/pnpm.mjs --store-dir "${PNPM_STORE_DIR:-/cache/pnpm-store}" "$@"\n' > /usr/local/bin/pnpm \
     && chmod +x /usr/local/bin/pnpm \

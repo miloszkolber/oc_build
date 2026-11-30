@@ -1,0 +1,9 @@
+# Evidence
+
+[GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security-advisories/GHSA-vjvj-3m3f-fgmm) affects uv 0.1.29 through 0.13.9: a ZIP member whose data-descriptor compressed size disagrees with its central directory installs different contents than Python's zipfile, enabling payload obfuscation in attacker-controlled distributions; [uv 0.13.10](https://github.com/astral-sh/uv/releases/tag/0.13.10) rejects such members (66-commit comparison inspected at notes level). The sandbox ships uv and uvx to mounted projects, so the bump is routine security work. A crafted-archive reproduction was not attempted; the check boundary is version pinning plus the standing offline fixtures.
+
+[OpenSpec 2.2.0](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.2.0) (5 commits) adds an agent-facing skill router and reference files; validation and archive commands are unchanged. The repository uses the CLI for validation only and installs no generated skills, so the bump keeps the pin current without adopting router behavior.
+
+Advisory triage for the rest: pnpm 11.29.0 is above the patched floor of [GHSA-vhr2-359g-qgjm](https://github.com/pnpm/pnpm/security-advisories/GHSA-vhr2-359g-qgjm) (vulnerable below 11.28.5); Bun 1.4.5 is the patched version of [GHSA-p268-p2w7-qr8x](https://github.com/oven-sh/bun/security-advisories/GHSA-p268-p2w7-qr8x); OpenChamber's advisory is fixed in 2.5.2 and the deployment runs 2.8.1. The latest 11.x pnpm remains 11.29.0; the 12.x line stays deferred in the backlog.
+
+The rebuilt sandbox passed its offline non-root image check printing uv 0.13.10, and retained fixtures: uv credentials and lock at mode 0600 under umask 000, and a project registry placeholder still failing the install. The documentation checker, nine checker tests, strict OpenSpec 2.2.0 validation and 43 release/latest tests passed inside the rebuilt image.
