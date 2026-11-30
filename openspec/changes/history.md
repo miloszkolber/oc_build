@@ -1,5 +1,9 @@
 # Change history — 2026-10-11
 
+## uv ZIP advisory refresh (2026-11-30)
+
+The 2026-11-27 `latest` promotion run `45965338841` failed on a transient digest-pinned pull; a later run promoted OpenChamber 2.8.1 (canonical `2.8.1-r459971094` = `latest` = `sha256:3a4c9a0d…`) and the deployment recreated on it healthy, so no repair was needed. The sandbox refreshed uv to 0.13.10 for [GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security-advisories/GHSA-vjvj-3m3f-fgmm) (ZIP members whose descriptor and central-directory sizes disagree install different contents than zipfile) and OpenSpec to 2.2.0 (skill router; validation commands unchanged). Advisory triage kept pnpm at 11.29.0 (above the GHSA-vhr2-359g-qgjm patched floor) and Bun at 1.4.5 (the GHSA-p268 patched version). Sandbox CI published digest `sha256:917ff66c…`, pulled and verified through the deployment. Implementation `1281480`.
+
 ## Sandbox toolchain security refresh (2026-11-23)
 
 OpenChamber 2.8.0 was adopted automatically by the release pipeline (canonical `2.8.0-r454081447`, promoted `latest` digest `sha256:2d14332d…`) and the deployment recreated on it healthy; the app image was not otherwise touched. The sandbox refreshed Bun to 1.4.5 (HTTP/3, TLS, DNS and Zstandard security release), uv to 0.13.9 (wheel-name mismatch rejection), pnpm to 11.29.0 (OTP config handling, local subdependency rejection, credential transport hardening) and OpenSpec to 2.1.1. The app image's Bun base stayed at 1.4.4 because that Bun only runs the build-time entrypoint regression and is not part of the app runtime closure. Isolated fixtures retained the security properties: uv credentials 0600, placeholder registry URLs fail closed, `pnpm config set otp` refused. Sandbox CI published digest `sha256:06d15a0f…`, pulled and verified through the deployment. Implementation `454fbab`.

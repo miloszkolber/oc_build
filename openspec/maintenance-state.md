@@ -1,5 +1,21 @@
 # Maintenance state
 
+## Run 2026-11-30
+
+Starting revision `c2fa422`. The pipeline had already adopted [OpenChamber 2.8.1](https://github.com/openchamber/openchamber/releases/tag/v2.8.1) (release `459971094`, asset digest `sha256:07c248f9779dbf02cd91b9ed2728291a3885e02af7eacfa8303ed80c131398ae`): canonical `2.8.1-r459971094` and `latest` resolve to `sha256:3a4c9a0daef591939b9682c46a37daccb1759c5364399807d4e04f7555535ba7`, running healthy with the external OpenCode at 2.3.2. Scheduled run `45965338841` (2026-11-27) failed its `latest` promotion on a transient digest-pinned pull (`Digest-pinned image pull failed or exceeded its time/output limit`); a subsequent serialized run promoted 2.8.1 and the deployment recreated on it, so the failure was self-healed and needed no repository change. Release notes were inspected; the merged source history was not re-audited.
+
+| Area | Evidence inspected | Disposition |
+| --- | --- | --- |
+| uv | [0.13.10 release](https://github.com/astral-sh/uv/releases/tag/0.13.10), 66-commit comparison, [GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security-advisories/GHSA-vjvj-3m3f-fgmm) | ZIP payload-obfuscation advisory affecting 0.13.9. Bumped in `1281480`; crafted-archive reproduction not attempted, boundary is the pin plus standing fixtures |
+| OpenSpec | [2.2.0 release](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.2.0), 5-commit comparison | Skill router and reference files; validation/archive commands unchanged. Bumped from 2.1.1 |
+| pnpm | [GHSA-vhr2-359g-qgjm](https://github.com/pnpm/pnpm/security-advisories/GHSA-vhr2-359g-qgjm), [GHSA-xf7r-48j6-xg78](https://github.com/pnpm/pnpm/security-advisories/GHSA-xf7r-48j6-xg78), release list | 11.29.0 is above the vhr2 patched floor (vulnerable below 11.28.5); xf7r affects the 12.14.0 retry behavior. Latest 11.x remains 11.29.0, so no bump; 12.25.1 stays deferred in the backlog |
+| Bun | [GHSA-p268-p2w7-qr8x](https://github.com/oven-sh/bun/security-advisories/GHSA-p268-p2w7-qr8x), release list | 1.4.5 is the patched version and current; no new release |
+| Obscura, playwright-core | Release lists, advisory endpoints | 0.2.7 and 1.65.1 current with no advisories |
+| Base indexes | Registry resolution on 2026-11-30 | Debian `sha256:e67eeead…`, Node `sha256:be979e55…`, Go `sha256:ce59b414…` and Rust `sha256:75d26c23…` moved since 2026-11-23; distroless unchanged. The sandbox push rebuild adopted the moved indexes; the app's weekly rebuild schedule owns the app's base refresh |
+| Dependabot | Root Actions configuration, PR list, run `46088414352` | No open PRs; checkout v7.0.1, setup-bun v2.2.0 and upload-artifact v7.0.2 current |
+
+Sandbox CI `46357240657` published `sha256:917ff66c73666d42b160d4259259b5b4d8145169b42f45727d378863ab2aa053`; documentation CI `46357240731` passed. The deployment's sandbox service pulled the image and reported uv 0.13.10, OpenSpec 2.2.0, pnpm 11.29.0 and Bun 1.4.5. This run did not re-audit 2.8.1's merged source history or perform a full advisory/runtime-closure audit; those remain pending, not assumed.
+
 ## Run 2026-11-23
 
 Starting revision `7c9ae6e`. The release pipeline had already adopted [OpenChamber 2.8.0](https://github.com/openchamber/openchamber/releases/tag/v2.8.0) (release `454081447`, asset digest `sha256:21e5cdb3d6502f61ad5d8ff74689336af475106a06e7dcfb372405d4f6dbde21`): canonical `2.8.0-r454081447` and `latest` both resolve to `sha256:2d14332d4989f63f2dd078ea9936b7337e15887a97d342d9fbe32bd73c9ba857`, and the deployment runs it healthy with the external OpenCode at 2.3.2. The 191-commit, 300-file comparison was inspected at release-note and file-count level only; merged source history, advisories and full runtime closure were not re-audited this run.
