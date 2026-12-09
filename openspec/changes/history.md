@@ -1,5 +1,17 @@
 # Change history — 2026-10-11
 
+## App builds repaired for the updated Git probe (2026-12-09)
+
+OpenChamber 2.8.2 changed its repository probe to carry `statusLayout`, so the strict home-repository patch lost its zero-fuzz context and scheduled build `48214218636` failed for 2.8.2, 2.9.0 and 2.9.1. The patch now targets the new return shape without changing the home-root opt-in or the root/init guards. All three digest-pinned images built and passed the offline check; Build `48322301886` published the canonical tags and promoted `latest` to `sha256:9284a055…`, and the deployment recreated on 2.9.1 healthy. Implementation `ff5c3fa`.
+
+## Sandbox browser and uv refresh (2026-12-09)
+
+The sandbox moved to uv 0.13.13 (signed-URL redaction and credential-prefix fixes), Obscura 0.2.8 (origin-handling fix, CLI credential redaction and dependency advisories) and playwright-core 1.65.2, without adopting the WebGL preview archive, Chromium or extra permissions. Offline image checks plus loopback private-network denial and the uv credential-mode probe passed; Sandbox CI `48321723668` published digest `sha256:e0b8b208…`, verified through Compose. Implementation `917d5c7`.
+
+## App runtime pinned to Node.js 24.24.0 (2026-12-09)
+
+Node.js 24.24.0 is a security release, but the distroless `nodejs24-debian12` index still ships 24.14.0 (Debian 13 ships 24.23.0). With operator approval the build now verifies the official 24.24.0 Linux x64 archive by SHA-256 and copies only its binary and licence over the distroless one, leaving the base, UID, entrypoint and external OpenCode topology unchanged. The image check asserts the runtime version and the isolated startup probe passed; Build `48324518093` republished canonical `2.9.1-r474116950` and `latest` as `sha256:0dab883b…`, and the deployment runs healthy reporting Node `v24.24.0`. The image grows by about 46 MB from full ICU data. Implementation `1d51081`.
+
 ## uv ZIP advisory refresh (2026-11-30)
 
 The 2026-11-27 `latest` promotion run `45965338841` failed on a transient digest-pinned pull; a later run promoted OpenChamber 2.8.1 (canonical `2.8.1-r459971094` = `latest` = `sha256:3a4c9a0d…`) and the deployment recreated on it healthy, so no repair was needed. The sandbox refreshed uv to 0.13.10 for [GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security-advisories/GHSA-vjvj-3m3f-fgmm) (ZIP members whose descriptor and central-directory sizes disagree install different contents than zipfile) and OpenSpec to 2.2.0 (skill router; validation commands unchanged). Advisory triage kept pnpm at 11.29.0 (above the GHSA-vhr2-359g-qgjm patched floor) and Bun at 1.4.5 (the GHSA-p268 patched version). Sandbox CI published digest `sha256:917ff66c…`, pulled and verified through the deployment. Implementation `1281480`.
