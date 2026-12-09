@@ -1,5 +1,20 @@
 # Maintenance state
 
+## Run 2026-12-09: missed maintenance catch-up
+
+Starting revision `66758f4`. The December 7 task was marked sent by the scheduler, not verified complete. This run resumes in the existing session without dispatching a second task. Sandbox workflow `47856678739` had passed. Build `48214218636` failed for 2.8.2, 2.9.0 and 2.9.1 on the home-repository patch. See the scoped change for verified assets, the upstream probe diff and image results.
+
+| Area | Evidence inspected | Disposition |
+| --- | --- | --- |
+| App | [2.9.1 release](https://github.com/openchamber/openchamber/releases/tag/v2.9.1), published manifests, [Git probe change](https://github.com/openchamber/openchamber/commit/d3affb5415), [upstream Dockerfile](https://github.com/openchamber/openchamber/blob/v2.9.1/Dockerfile) and the tag's OpenCode V2 integration guide | Repair the strict patch for all three queued releases. 2.9.1 fixes [relay token validation](https://github.com/openchamber/openchamber/security/advisories/GHSA-m78g-gmm2-7jp6) and includes [host validation](https://github.com/openchamber/openchamber/security/advisories/GHSA-q3x4-48pp-f458) from 2.9.0. Keep the existing external OpenCode topology. Observed 2.5.0 meets the declared minimum |
+| Sandbox | [uv 0.13.13](https://github.com/astral-sh/uv/releases/tag/0.13.13), [Obscura 0.2.8](https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.8), [Playwright 1.65.2](https://github.com/microsoft/playwright/releases/tag/v1.65.2) and selected merged changes in the corresponding change evidence | Update the binaries and CDP client without adopting any optional renderer or expanding access |
+| Held | [OpenSpec 2.3.0](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.3.0) and lifecycle-actions source inventory; [pnpm 12.28.0](https://github.com/pnpm/pnpm/releases/tag/v12.28.0) release listing | Keep current pins. No lifecycle action configuration or major pnpm migration authorized |
+| Unchanged pins | Bun 1.4.5 release list; pnpm 11.29.0 release list; published advisory indexes for both; SHA-pinned Rust source | Bun and pnpm are beyond the advisory ranges examined. No major or Rust pin change undertaken |
+| Base resolution | Declared image references queried; Node and distroless indexes unchanged from the prior review. Go index moved to `sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f`. uv 0.13.13 resolves to `sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af` | Sandbox candidate resolves Go 1.27.5, Node 22.23.5 and Rust 1.100.0. App candidate runs Node 24.14.0, Git 2.39.5, OpenSSH 9.2p1 and GNU tar 1.34 as UID 1000, with its CA bundle, web entry asset and runtime licenses present |
+| Dependabot | Root Actions configuration and open PR list; upstream release tags for checkout, setup-bun and upload-artifact | No open PRs; latest observed tags match existing action versions |
+
+This is a partial source and advisory review. Unread upstream history, transitive advisories, full package and dynamically loaded asset closures, plugin lifecycle, remote pnpr and native desktop acceptance remain unverified. No cursor advances over those gaps.
+
 ## Run 2026-11-30
 
 Starting revision `c2fa422`. The pipeline had already adopted [OpenChamber 2.8.1](https://github.com/openchamber/openchamber/releases/tag/v2.8.1) (release `459971094`, asset digest `sha256:07c248f9779dbf02cd91b9ed2728291a3885e02af7eacfa8303ed80c131398ae`): canonical `2.8.1-r459971094` and `latest` resolve to `sha256:3a4c9a0daef591939b9682c46a37daccb1759c5364399807d4e04f7555535ba7`, running healthy with the external OpenCode at 2.3.2. Scheduled run `45965338841` (2026-11-27) failed its `latest` promotion on a transient digest-pinned pull (`Digest-pinned image pull failed or exceeded its time/output limit`); a subsequent serialized run promoted 2.8.1 and the deployment recreated on it, so the failure was self-healed and needed no repository change. Release notes were inspected; the merged source history was not re-audited.

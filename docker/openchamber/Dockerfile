@@ -2,7 +2,7 @@
 
 # Release to bake in. Override for a specific version; "latest" resolves the
 # newest upstream GitHub release at build time.
-ARG OPENCHAMBER_VERSION=2.1.1
+ARG OPENCHAMBER_VERSION=2.9.1
 
 # --- stage 1: download and prepare the upstream web bundle ---------------------
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS bundle

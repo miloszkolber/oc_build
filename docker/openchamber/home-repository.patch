@@ -2,7 +2,7 @@
 +++ b/build/server/lib/git/service.js
 @@ -2305,7 +2305,11 @@
      if (!result.success)
-         return { isRepository: true, repoRoot: null };
+         return { isRepository: true, repoRoot: null, statusLayout: null };
      const reason = unsupportedRepositoryRootReason(topLevel);
 -    if (!reason) {
 +    // Opt in to one existing home-root checkout, never filesystem roots.
@@ -10,6 +10,6 @@
 +    const allowedHome = String(process.env.OPENCHAMBER_ALLOWED_HOME_REPOSITORY ?? '').trim();
 +    const homeRootAllowed = reason === 'home' && allowedHome && path.resolve(allowedHome) === path.resolve(topLevel);
 +    if (!reason || homeRootAllowed) {
-         return { isRepository: true, repoRoot: topLevel ? toRepositoryRoot(directoryPath, topLevel) : null };
+         const repoRoot = topLevel ? toRepositoryRoot(directoryPath, topLevel) : null;
+         return { isRepository: true, repoRoot, statusLayout: repoRoot ? statusLayout : null };
      }
-     if (!warnedUnsupportedRoots.has(topLevel)) {
