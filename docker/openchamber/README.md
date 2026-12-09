@@ -5,7 +5,7 @@ This directory owns the app image, release automation and app runtime checks. Th
 ## Active images
 
 - `app`: upstream OpenChamber web release, external OpenCode, Bash/Git, a single BusyBox for basic commands, SSH client and `ps` for terminal cleanup, with their library closure. A UID/GID 1000 `core` identity supports SSH and user lookup. No package manager, Chromium or Agent Browser extension.
-- The app uses distroless Node 24 (`nodejs24-debian12`), UID 1000 and build-time dependency installation. No runtime dependency downloads are required.
+- The app uses distroless Node 24 (`nodejs24-debian12`), UID 1000 and build-time dependency installation. No runtime dependency downloads are required. The runtime binary is the official Node.js 24.24.0 Linux x64 build, checksum-pinned in the Dockerfile and copied over the older distroless binary.
 - Upstream OpenChamber 2.5.1 and later require OpenCode 2.1.0 or newer, and the 2.5.2 diagnostics memory snapshot needs 2.1.4. The entrypoint only probes `/api/info` and connects; OpenCode's version and lifecycle stay with the deployment.
 - The custom Agent Browser extension and its unused panel/surface patches have been removed. The app image does not package a guest browser provider. The built-in browser panel runs in the desktop client.
 
@@ -25,7 +25,7 @@ Publishing does not itself deploy a container. Watchtower or an explicit host ro
 
 ## Build locally
 
-Docker Hub base images and the Dockerfile frontend are pulled explicitly from Google's public `mirror.gcr.io` cache to avoid anonymous GitHub-runner HTTP 429 failures. Node 22, Debian bookworm and Bun 1.4.4 are the current bases; the frontend version is pinned in the Dockerfile header. When the cache was introduced, all four manifest digests matched Docker Hub exactly. Distroless still comes from its existing `gcr.io` source. No registry credentials are needed. Google keeps cached images in sync, but cache availability is not guaranteed. A cache miss fails explicitly rather than silently bypassing the fix with a rate-limited Docker Hub pull. Recheck availability when changing base versions.
+Docker Hub base images and the Dockerfile frontend are pulled explicitly from Google's public `mirror.gcr.io` cache to avoid anonymous GitHub-runner HTTP 429 failures. Node 22, Debian bookworm and Bun 1.4.4 are the current bases; the frontend version is pinned in the Dockerfile header. The runtime artifact comes from `nodejs.org` with a pinned SHA-256. When the cache was introduced, all four manifest digests matched Docker Hub exactly. Distroless still comes from its existing `gcr.io` source. No registry credentials are needed. Google keeps cached images in sync, but cache availability is not guaranteed. A cache miss fails explicitly rather than silently bypassing the fix with a rate-limited Docker Hub pull. Recheck availability when changing base versions.
 
 From the repository root:
 

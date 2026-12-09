@@ -41,6 +41,36 @@ RUN set -eu; \
     && rm -rf /tmp/* /root/.npm
 
 
+# --- stage 1b: official Node.js runtime patch level ---------------------------
+# The distroless nodejs24-debian12 index still ships 24.14.0, so the runtime
+# takes the official 24.x binary. Only the binary and its licence are copied;
+# the runtime stage gains no package manager or shell.
+FROM mirror.gcr.io/library/debian:bookworm-slim AS node-runtime
+
+ARG NODE_VERSION=24.24.0
+ARG NODE_ASSET_SHA256=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
+
+RUN set -eu; \
+    node_version="${NODE_VERSION}"; \
+    node_asset_sha256="${NODE_ASSET_SHA256}"; \
+    printf '%s\n' "$node_version" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; \
+    printf '%s\n' "$node_asset_sha256" | grep -Eq '^[a-f0-9]{64}$'; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y ca-certificates curl; \
+    rm -rf /var/lib/apt/lists/*; \
+    node_tgz=/tmp/node.tar.gz; \
+    curl --fail --location --retry 3 \
+        --output "$node_tgz" \
+        "https://nodejs.org/dist/v${node_version}/node-v${node_version}-linux-x64.tar.gz"; \
+    printf '%s  %s\n' "$node_asset_sha256" "$node_tgz" | sha256sum --check --status; \
+    mkdir -p /opt/node; \
+    tar -xzf "$node_tgz" --strip-components=1 -C /opt/node \
+        "node-v${node_version}-linux-x64/bin/node" \
+        "node-v${node_version}-linux-x64/LICENSE"; \
+    test "$(/opt/node/bin/node --version)" = "v${node_version}"; \
+    rm -f "$node_tgz"
+
+
 # --- stage 2: the few host tools OpenChamber actually uses ---------------------
 # Collected with their shared-library closure so the runtime stage needs no
 # package manager. bash keeps the web terminal usable; git backs source control.
@@ -126,6 +156,8 @@ COPY --from=bundle /opt/openchamber/node_modules/ ./node_modules/
 # 2.7.3 ships a prebuilt bundle: build/ (server and CLI) and dist/ (web assets).
 COPY --from=bundle /opt/openchamber/build/ ./build/
 COPY --from=bundle /opt/openchamber/dist/ ./dist/
+COPY --from=node-runtime /opt/node/bin/node /nodejs/bin/node
+COPY --from=node-runtime /opt/node/LICENSE /nodejs/LICENSE
 COPY --chmod=0755 entrypoint.sh /entrypoint.sh
 COPY openchamber-licence.txt /usr/share/licenses/openchamber/LICENSE
 
