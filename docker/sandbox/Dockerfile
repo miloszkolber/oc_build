@@ -11,7 +11,7 @@
 
 FROM mirror.gcr.io/oven/bun:1.4.5 AS bun
 FROM mirror.gcr.io/library/golang:1.27-bookworm AS go
-FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 FROM mirror.gcr.io/library/rust:1-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS rust
 
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS sandbox
@@ -67,8 +67,8 @@ RUN printf 'export PATH=/opt/rust/bin:/usr/local/go/bin:$PATH\n' > /etc/profile.
 
 # Headless browser: Obscura (Rust, CDP) replaces the separate Chromium MCP
 # image. playwright-core adds interaction without downloading a browser.
-ARG OBSCURA_VERSION=0.2.7
-ARG OBSCURA_SHA256=11b53d27cd743e00e196e216920e7f3f794cf378e3f1792b8d25d3beabaf9cad
+ARG OBSCURA_VERSION=0.2.8
+ARG OBSCURA_SHA256=f651a7f478affbc386d2b1a64b8583893b7d81760fb00de7b1ce75a7f8c244ec
 RUN set -eu; \
     curl -fsSL -o /tmp/obscura.tgz "https://github.com/h4ckf0r0day/obscura/releases/download/v${OBSCURA_VERSION}/obscura-x86_64-linux.tar.gz"; \
     printf '%s  /tmp/obscura.tgz\n' "$OBSCURA_SHA256" | sha256sum --check --status; \
@@ -83,7 +83,7 @@ RUN set -eu; \
     mkdir -p /opt/browser; \
     cd /opt/browser; \
     printf '{"name":"sandbox-browser","private":true,"type":"module"}\n' > package.json; \
-    npm install --omit=dev --no-audit --no-fund playwright-core@1.65.1; \
+    npm install --omit=dev --no-audit --no-fund playwright-core@1.65.2; \
     npm cache clean --force; \
     cp node_modules/playwright-core/LICENSE /usr/local/share/licenses/playwright-core-LICENSE
 
