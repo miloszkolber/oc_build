@@ -1,19 +1,19 @@
 --- a/build/server/lib/self-update/openchamber-routes.js
 +++ b/build/server/lib/self-update/openchamber-routes.js
-@@ -85,6 +85,9 @@
-     });
-     app.get('/api/openchamber/update-check', async (req, res) => {
-         try {
+@@ -105,6 +105,9 @@
+             const caller = await refuseHubInEnterprise(req, res);
+             if (caller.refused)
+                 return;
 +            // Image-managed deployment: updates ship through image rebuilds.
 +            // Never report an available update from the in-app checker.
 +            return res.json({ available: false });
              const parseString = (value) => (isString(value) && value.trim().length > 0 ? value.trim() : undefined);
              const parseReportUsage = (value) => {
                  if (value === undefined)
-@@ -182,6 +185,9 @@
-     });
-     app.post('/api/openchamber/update-install', async (_req, res) => {
-         try {
+@@ -216,6 +219,9 @@
+             const caller = await refuseHubInEnterprise(req, res);
+             if (caller.refused)
+                 return;
 +            // Image-managed deployment: the npm-based self-updater is disabled.
 +            // Update by bumping OPENCHAMBER_VERSION and rebuilding the image.
 +            return res.status(503).json({ error: 'In-app updates are disabled; update through an image rebuild.' });

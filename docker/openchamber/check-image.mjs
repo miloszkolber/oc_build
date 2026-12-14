@@ -14,6 +14,10 @@ assert(!existsSync('/opt/openchamber/extensions/agent-browser'), 'Archived exten
   const root = '/opt/openchamber';
   assert.equal(JSON.parse(readFileSync(`${root}/package.json`)).version, process.env.EXPECTED_VERSION);
   for (const dir of ['build', 'dist', 'node_modules']) assert(existsSync(`${root}/${dir}`));
+  if (existsSync(`${root}/build/server/vendor/account-core/index.js`)) {
+    const accountCore = await import(`${root}/build/server/vendor/account-core/index.js`);
+    assert.equal(typeof accountCore.createAccountKeysRuntime, 'function', 'bundled account-core must load');
+  }
   assert(!existsSync('/usr/lib/chromium/chromium'));
   assert(!existsSync(`${root}/dist/browser-panel.css`));
   run('git', ['--version']); run('sh', ['-n', '/entrypoint.sh']);

@@ -31,11 +31,11 @@ From the repository root:
 
 ```sh
 docker build -t openchamber:check \
-  --build-arg OPENCHAMBER_VERSION=2.9.1 docker/openchamber
+  --build-arg OPENCHAMBER_VERSION=2.10.1 docker/openchamber
 
 docker run --rm -i --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges --tmpfs /tmp:exec,size=512m,mode=1777 \
-  --env EXPECTED_VERSION=2.9.1 --entrypoint node \
+  --env EXPECTED_VERSION=2.10.1 --entrypoint node \
   openchamber:check --input-type=module < docker/openchamber/check-image.mjs
 ```
 

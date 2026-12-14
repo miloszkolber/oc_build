@@ -2,7 +2,7 @@
 
 # Release to bake in. Override for a specific version; "latest" resolves the
 # newest upstream GitHub release at build time.
-ARG OPENCHAMBER_VERSION=2.9.1
+ARG OPENCHAMBER_VERSION=2.10.1
 
 # --- stage 1: download and prepare the upstream web bundle ---------------------
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS bundle
@@ -18,6 +18,8 @@ WORKDIR /opt/openchamber
 COPY self-update.patch /tmp/self-update.patch
 COPY home-repository.patch /tmp/home-repository.patch
 
+# npm resolves omitted dev dependencies too. The unpublished account-core
+# package is already compiled into the release bundle.
 RUN set -eu; \
     version="${OPENCHAMBER_VERSION}"; \
     if [ "$version" = "latest" ]; then \
@@ -36,6 +38,7 @@ RUN set -eu; \
     && test "$(node -e 'console.log(require("./package.json").version)')" = "$version" \
     && patch --batch --forward --fuzz=0 -p1 < /tmp/self-update.patch \
     && patch --batch --forward --fuzz=0 -p1 < /tmp/home-repository.patch \
+    && node -e 'const fs=require("node:fs"); const p="./package.json"; const j=JSON.parse(fs.readFileSync(p)); if(j.devDependencies?.["@openchamber/account-core"] && !fs.existsSync("./build/server/vendor/account-core/index.js")) throw Error("Missing bundled account-core"); if(j.devDependencies) delete j.devDependencies["@openchamber/account-core"]; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")' \
     && npm install -g npm@12 --no-audit --no-fund \
     && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
     && rm -rf /tmp/* /root/.npm
