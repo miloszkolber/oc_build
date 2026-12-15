@@ -103,6 +103,15 @@ jobs:
           BOOTSTRAP: ${{ matrix.bootstrap }}
           REBUILD: ${{ inputs.rebuild || github.event_name == 'push' || github.event.schedule == '37 4 * * 1' }}
         run: node docker/openchamber/releases.mjs prepare
+      - name: Preflight upstream bundle before building runtime
+        if: steps.prepare.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+          ASSET_SHA256: ${{ steps.prepare.outputs.asset_sha256 }}
+        run: |
+          docker build --target bundle \
+            --build-arg "OPENCHAMBER_VERSION=$VERSION" \
+            --build-arg "OPENCHAMBER_ASSET_SHA256=$ASSET_SHA256" docker/openchamber
       - name: Build and check before publication
         if: steps.prepare.outputs.skip != 'true'
         env:

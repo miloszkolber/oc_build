@@ -18,8 +18,6 @@ WORKDIR /opt/openchamber
 COPY self-update.patch /tmp/self-update.patch
 COPY home-repository.patch /tmp/home-repository.patch
 
-# npm resolves omitted dev dependencies too. The unpublished account-core
-# package is already compiled into the release bundle.
 RUN set -eu; \
     version="${OPENCHAMBER_VERSION}"; \
     if [ "$version" = "latest" ]; then \
@@ -31,15 +29,19 @@ RUN set -eu; \
         --output /tmp/openchamber.tgz \
         "https://github.com/openchamber/openchamber/releases/download/v${version}/openchamber-web-${version}.tgz" \
     && if [ -n "$OPENCHAMBER_ASSET_SHA256" ]; then \
-        printf '%s  /tmp/openchamber.tgz\n' "$OPENCHAMBER_ASSET_SHA256" | sha256sum --check --status; \
+        printf '%s  /tmp/openchamber.tgz\n' "$OPENCHAMBER_ASSET_SHA256" | sha256sum --check; \
     fi \
     && tar -xzf /tmp/openchamber.tgz --strip-components=1 \
     && rm /tmp/openchamber.tgz \
-    && test "$(node -e 'console.log(require("./package.json").version)')" = "$version" \
-    && patch --batch --forward --fuzz=0 -p1 < /tmp/self-update.patch \
-    && patch --batch --forward --fuzz=0 -p1 < /tmp/home-repository.patch \
-    && node -e 'const fs=require("node:fs"); const p="./package.json"; const j=JSON.parse(fs.readFileSync(p)); if(j.devDependencies?.["@openchamber/account-core"] && !fs.existsSync("./build/server/vendor/account-core/index.js")) throw Error("Missing bundled account-core"); if(j.devDependencies) delete j.devDependencies["@openchamber/account-core"]; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")' \
-    && npm install -g npm@12 --no-audit --no-fund \
+    && node -e 'const fs=require("node:fs"); const actual=require("./package.json").version; if(actual!==process.argv[1]) throw Error(`Bundle version ${actual} does not match ${process.argv[1]}`); for(const p of ["build/bin/cli.js","dist/index.html"]) if(!fs.statSync(p).isFile()) throw Error(`Expected bundle file: ${p}`)' "$version"
+
+RUN patch --batch --forward --fuzz=0 -p1 < /tmp/self-update.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /tmp/home-repository.patch
+
+# npm resolves omitted dev dependencies too. The unpublished account-core
+# package is already compiled into the release bundle.
+RUN node -e 'const fs=require("node:fs"); const p="./package.json"; const j=JSON.parse(fs.readFileSync(p)); if(j.devDependencies?.["@openchamber/account-core"] && !fs.existsSync("./build/server/vendor/account-core/index.js")) throw Error("Missing bundled account-core"); if(j.devDependencies) delete j.devDependencies["@openchamber/account-core"]; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n")' \
+    && npm install -g npm@12.2.3 --no-audit --no-fund \
     && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
     && rm -rf /tmp/* /root/.npm
 

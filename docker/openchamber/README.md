@@ -29,6 +29,8 @@ Docker Hub base images and the Dockerfile frontend are pulled explicitly from Go
 
 From the repository root:
 
+Use `docker build --target bundle docker/openchamber` to check the release layout, apply both strict patches and install production dependencies with pinned build-time npm before building the runtime. Pass the same version and asset digest arguments as for the final image. CI uses this exact stage, so the final build can reuse the checked layers. The npm pin does not lock upstream transitive dependencies.
+
 ```sh
 docker build -t openchamber:check \
   --build-arg OPENCHAMBER_VERSION=2.10.1 docker/openchamber
