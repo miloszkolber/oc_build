@@ -71,7 +71,13 @@ App publication SHALL identify upstream release/version with `<version>-r<releas
 - **AND** a digest, not that tag alone, identifies an immutable artifact
 
 ### Requirement: Checked app publication
-App publication SHALL verify the built image before pushing and verify the published digest/provenance afterward.
+App publication SHALL preflight the release bundle, verify the built image before pushing, and verify the published digest/provenance afterward.
+
+#### Scenario: Bundle preflight
+- **WHEN** an app candidate is selected for building
+- **THEN** the workflow builds the shared bundle stage before assembling the final image
+- **AND** a failed integrity, layout, strict patch or production dependency check prevents image assembly and publication
+- **AND** the preflight and final image use the same release inputs and exact build-time npm version
 
 #### Scenario: Publication sequence
 - **WHEN** an app candidate builds
