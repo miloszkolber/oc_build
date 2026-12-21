@@ -22,6 +22,8 @@ Copied from pinned upstream images so the runtime needs no package downloader fo
 
 Most upstream images use versioned tags rather than immutable digests. Mutable tags and Debian package resolution mean the build is not bit-reproducible. The build inventory records the versions actually assembled.
 
+When updating Bun, uv or Obscura, review the tagged upstream license files and update their URLs and SHA-256 checksums alongside the binary pins. The offline check requires these notices and the playwright-core license under `/usr/local/share/licenses`.
+
 Debian apt adds the OS build basics: build-essential, pkg-config, git, openssh-client, curl, ca-certificates, jq, ripgrep, file, unzip, zip, xz-utils, tar, patch, less, procps, python3 (with venv/dev).
 
 Chromium is intentionally absent; headless browsing uses Obscura. Container-image tooling (Docker, compose, buildx) is intentionally absent too: the sandbox provides toolchains, and container builds run on the host runtime. The image check asserts that absence and exercises the browser CLI offline.

@@ -13,6 +13,11 @@ for tool in bash git rg jq curl make gcc g++ pkg-config ssh flock \
     command -v "$tool" >/dev/null 2>&1 || fail "missing $tool"
 done
 
+for notice in bun/LICENSE.md uv/LICENSE-MIT uv/LICENSE-APACHE obscura/LICENSE playwright-core-LICENSE; do
+    path="/usr/local/share/licenses/$notice"
+    [ -s "$path" ] && [ -r "$path" ] || fail "missing or unreadable notice: $notice"
+done
+
 # The sandbox provides dev toolchains only. Container-build tooling is out of
 # scope, so its absence is asserted rather than tolerated.
 for absent in docker podman buildx; do

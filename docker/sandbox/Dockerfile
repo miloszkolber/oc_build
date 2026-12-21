@@ -75,9 +75,17 @@ RUN set -eu; \
     tar -xzf /tmp/obscura.tgz -C /usr/local/bin obscura obscura-worker; \
     chmod 0755 /usr/local/bin/obscura /usr/local/bin/obscura-worker; \
     rm /tmp/obscura.tgz; \
-    mkdir -p /usr/local/share/licenses/obscura; \
-    curl -fsSL -o /usr/local/share/licenses/obscura/LICENSE "https://raw.githubusercontent.com/h4ckf0r0day/obscura/v${OBSCURA_VERSION}/LICENSE"; \
-    test -s /usr/local/share/licenses/obscura/LICENSE
+    mkdir -p /usr/local/share/licenses/bun /usr/local/share/licenses/uv /usr/local/share/licenses/obscura
+
+# Standalone binary copies do not bring the upstream notices along.
+ADD --chmod=0644 --checksum=sha256:50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a \
+    https://raw.githubusercontent.com/h4ckf0r0day/obscura/v${OBSCURA_VERSION}/LICENSE /usr/local/share/licenses/obscura/LICENSE
+ADD --chmod=0644 --checksum=sha256:362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd \
+    https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md /usr/local/share/licenses/bun/LICENSE.md
+ADD --chmod=0644 --checksum=sha256:1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3 \
+    https://raw.githubusercontent.com/astral-sh/uv/0.13.17/LICENSE-MIT /usr/local/share/licenses/uv/LICENSE-MIT
+ADD --chmod=0644 --checksum=sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 \
+    https://raw.githubusercontent.com/astral-sh/uv/0.13.17/LICENSE-APACHE /usr/local/share/licenses/uv/LICENSE-APACHE
 
 RUN set -eu; \
     mkdir -p /opt/browser; \
