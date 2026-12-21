@@ -1,5 +1,22 @@
 # Maintenance state
 
+## Run 2026-12-21: sandbox pin refresh
+
+Starting revision `fc7d23b`. No open PRs or active changes. Dependabot covers Actions only. Alerts are disabled (HTTP 403), not a clean scan. Checked release listings for checkout, setup-bun and upload-artifact and sampled upstream advisories for the app, Bun, uv, pnpm, OpenSpec, Obscura and Playwright. The December pnpm advisory GHSA-pr7v-3fmr-r8wp affects 12.25.0–12.25.1, not the retained 11 line.
+
+[Build 50694970802](https://github.com/miloszkolber/oc_build/actions/runs/50694970802) passed the shared bundle and image path for [2.11.1](https://github.com/openchamber/openchamber/releases/tag/v2.11.1), release 490484257, asset SHA-256 `8ed3563b9302a8b27b68b686840d18b2b5c78782dbd6b1410da9fa17fd71c627`. Canonical, latest and running digest matched `sha256:7816da3fd0f268150a6ab1625c435042a01ee8346a270acb77053f8af4013f94`. The image labels identify the starting revision. This release includes 2.10.2 fixes for token forwarding, extension trust and workflow discovery. The [upstream recipe](https://github.com/openchamber/openchamber/blob/v2.11.1/Dockerfile) builds from source with Bun 1.4.5 and Node 26. Keep the prebuilt path, Node 24.24.0 and npm 12.2.3. The restricted offline app check passed. The UI entry asset and app, SDK and Node licenses were present.
+
+Reviewed the tagged OpenCode V2 guide and [bridge source](https://github.com/openchamber/openchamber/blob/v2.11.1/packages/web/server/lib/opencode/external-plugin-bridge.ts). SDK 2.11.1 and external OpenCode 2.6.6 reported healthy compatibility. Plugin listing showed active, but the directory RPC proof returned false. The bridge PID resolves to a different process outside the container. This is a plausible cause, not a confirmed diagnosis. No plugin install, restart or trust change.
+
+| Sandbox input | Source and consumer check |
+| --- | --- |
+| Rust and Cargo 1.100.1 | [Official recipe](https://github.com/rust-lang/docker-rust/blob/505b6c289ae1d7409261cdef9779c1c96b065341/stable/debian/12/Dockerfile), iterator revert `2b9f2b6b9d` and regression test. Pin the image index and assert the compiler version. |
+| pnpm 11.29.1 | [11.x comparison](https://github.com/pnpm/pnpm/compare/v11.29.0...v11.29.1) includes link replacement, audit and build-order fixes. Offline empty project install passed. |
+| uv 0.13.17 | [Patch series](https://github.com/astral-sh/uv/compare/0.13.13...0.13.17) includes atomic linked-file replacement. Offline system Python venv passed. Hold 0.14.0 for shared-cache, build policy and lockfile behavior review. |
+| Obscura 0.2.9 and playwright-core 1.66.1 | [Standard asset](https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.9) checksum verified during build. [CDP selector initialization](https://github.com/microsoft/playwright/commit/c76dc5b75f) affects existing pages. Offline image checks passed, including origin validation, text and screenshots. A loopback fixture was denied by default and readable with explicit opt-in. No identity persistence or browser download added. |
+
+The local pull build resolved Node 22.24.0 and Go 1.27.5. Retain Bun 1.4.5 because 1.5 changes serve and build production defaults. Existing pnpm 12 and OpenSpec lifecycle holds remain. Source comparisons, mutable bases, advisories, native libraries and license checks are selective, not full history or a complete OS and transitive dependency inventory. No review cursor advanced. Plugin lifecycle, remote pnpr and native desktop acceptance remain open.
+
 ## Run 2026-12-14: app build and rollout, partial dependency review
 
 Starting revision `60a3c4d`. The checkout was clean, there were no active changes or open Dependabot PRs, and Dependabot manages root GitHub Actions only. Build `49114991113` failed for OpenChamber 2.10.0 because both hunks of `self-update.patch` no longer match. The downloaded release asset matched SHA-256 `26395bb9bcbc30ed2c95d34bab9c3a7b61375d4865fc6b3a0502bf674d3a7a37`; `home-repository.patch` still applies at zero fuzz. The new self-update routes add an enterprise hub refusal before their previous logic. Any repair must preserve that guard and the disabled-update behavior.

@@ -11,8 +11,8 @@
 
 FROM mirror.gcr.io/oven/bun:1.4.5 AS bun
 FROM mirror.gcr.io/library/golang:1.27-bookworm AS go
-FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
-FROM mirror.gcr.io/library/rust:1-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS rust
+FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
+FROM mirror.gcr.io/library/rust:1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS rust
 
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS sandbox
 
@@ -55,7 +55,7 @@ COPY --from=uv /uvx /usr/local/bin/uvx
 COPY --from=rust /usr/local/rustup /opt/rustup
 COPY --from=rust /usr/local/cargo/bin /opt/rust/bin
 
-RUN npm install --global --no-audit --no-fund pnpm@11.29.0 @fission-ai/openspec@2.2.0 \
+RUN npm install --global --no-audit --no-fund pnpm@11.29.1 @fission-ai/openspec@2.2.0 \
     && rm -f /usr/local/bin/pnpm \
     && printf '#!/bin/sh\nexec node /usr/local/lib/node_modules/pnpm/bin/pnpm.mjs --store-dir "${PNPM_STORE_DIR:-/cache/pnpm-store}" "$@"\n' > /usr/local/bin/pnpm \
     && chmod +x /usr/local/bin/pnpm \
@@ -67,8 +67,8 @@ RUN printf 'export PATH=/opt/rust/bin:/usr/local/go/bin:$PATH\n' > /etc/profile.
 
 # Headless browser: Obscura (Rust, CDP) replaces the separate Chromium MCP
 # image. playwright-core adds interaction without downloading a browser.
-ARG OBSCURA_VERSION=0.2.8
-ARG OBSCURA_SHA256=f651a7f478affbc386d2b1a64b8583893b7d81760fb00de7b1ce75a7f8c244ec
+ARG OBSCURA_VERSION=0.2.9
+ARG OBSCURA_SHA256=c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25
 RUN set -eu; \
     curl -fsSL -o /tmp/obscura.tgz "https://github.com/h4ckf0r0day/obscura/releases/download/v${OBSCURA_VERSION}/obscura-x86_64-linux.tar.gz"; \
     printf '%s  /tmp/obscura.tgz\n' "$OBSCURA_SHA256" | sha256sum --check --status; \
@@ -83,7 +83,7 @@ RUN set -eu; \
     mkdir -p /opt/browser; \
     cd /opt/browser; \
     printf '{"name":"sandbox-browser","private":true,"type":"module"}\n' > package.json; \
-    npm install --omit=dev --no-audit --no-fund playwright-core@1.65.2; \
+    npm install --omit=dev --no-audit --no-fund playwright-core@1.66.1; \
     npm cache clean --force; \
     cp node_modules/playwright-core/LICENSE /usr/local/share/licenses/playwright-core-LICENSE
 

@@ -37,9 +37,10 @@ cp "$work/main.rs" "$work/project/src/main.rs"
 [ "$("$work/project/target/debug/sandbox-check")" = cargo-ok ] || fail "cargo execution"
 
 OPENSPEC_TELEMETRY=0 openspec --version | grep -qx '2.2.0' || fail "OpenSpec version"
-pnpm --version | grep -qx '11.29.0' || fail "pnpm version"
-uv --version | grep -qE '^uv 0\.13\.13( |$)' || fail "uv version"
-obscura --version | grep -qx 'obscura 0.2.8' || fail "Obscura version"
+rustc --version | grep -q '^rustc 1\.100\.1 ' || fail "rustc version"
+pnpm --version | grep -Fxq '11.29.1' || fail "pnpm version"
+uv --version | grep -qE '^uv 0\.13\.17( |$)' || fail "uv version"
+obscura --version | grep -Fxq 'obscura 0.2.9' || fail "Obscura version"
 
 # Verify the default CDP origin boundary without publishing a port.
 python3 - <<'PY' || fail "CDP origin policy"
@@ -84,7 +85,7 @@ obscura fetch "$fixture" --screenshot /tmp/obscura-check.png --timeout 10 >/dev/
 browser shot "$fixture" /tmp/browser-check.png >/dev/null 2>&1 || fail "browser shot"
 [ -s /tmp/browser-check.png ] || fail "browser screenshot output"
 (cd /opt/browser && node -e "import('playwright-core').then(()=>console.log('playwright-core ok')).catch(e=>{console.error(e);process.exit(1)})") | grep -qx 'playwright-core ok' || fail "playwright-core import"
-[ "$(cd /opt/browser && node -p "require('playwright-core/package.json').version")" = 1.65.2 ] || fail "playwright-core version"
+[ "$(cd /opt/browser && node -p "require('playwright-core/package.json').version")" = 1.66.1 ] || fail "playwright-core version"
 rm -f /tmp/obscura-check.png /tmp/browser-check.png
 
 [ "$BUN_INSTALL_CACHE_DIR" = /cache/bun ] || fail "bun cache env"
