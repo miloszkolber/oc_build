@@ -1,0 +1,75 @@
+--- a/build/server/lib/opencode/external-plugin-bridge.js
++++ b/build/server/lib/opencode/external-plugin-bridge.js
+@@ -134,9 +134,46 @@
+ let checkedOwner = null
+ let checkedAt = 0
+-
++
++// A native reader sees a different PID for a containerized writer.
++// Cache only a candidate, never the result of an identity check.
++let visibleOwner = null
++const matchesBridgeOwner = (record, pid) => {
++  if (!Number.isSafeInteger(pid) || pid <= 0 || !Number.isSafeInteger(record.pid) || record.pid <= 0) return false
++  try {
++    const dir = "/proc/" + pid
++    if (fs.readlinkSync(dir + "/ns/pid") !== record.pidNamespace) return false
++    const status = fs.readFileSync(dir + "/status", "utf8")
++    const ids = status.split("\\n").find(line => line.startsWith("NSpid:"))
++    if (!ids || Number(ids.trim().split(/\\s+/).at(-1)) !== record.pid) return false
++    const boot = fs.readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim().toLowerCase()
++    const stat = fs.readFileSync(dir + "/stat", "utf8")
++    const start = digits(stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\\s+/)[19])
++    return record.instance === "linux:" + boot + ":" + start && isPidAlive(pid)
++  } catch {
++    return false
++  }
++}
++
++const findBridgeOwner = async (record) => {
++  if (matchesBridgeOwner(record, visibleOwner)) return visibleOwner
++  if (matchesBridgeOwner(record, record.pid)) return record.pid
++  if (!record.pidNamespace || !record.instance || process.platform !== "linux") return null
++  const entries = await fs.promises.readdir("/proc").catch(() => [])
++  for (const entry of entries) {
++    if (!/^\\d+$/.test(entry)) continue
++    const pid = Number(entry)
++    if (matchesBridgeOwner(record, pid)) return pid
++  }
++  return null
++}
++
+ const verifyOwner = async () => {
+   let parsed = null
+   try { parsed = JSON.parse(fs.readFileSync(BRIDGE_FILE_PATH, "utf8")) } catch {}
++  if (parsed && Object.hasOwn(parsed, "pidNamespace")) {
++    visibleOwner = await findBridgeOwner(parsed)
++    return
++  }
+   if (!parsed || typeof parsed.instance !== "string" || !isPidAlive(parsed.pid)) return
+   const owner = parsed.pid + ":" + parsed.instance
+   if (owner === reusedOwner || (owner === checkedOwner && Date.now() - checkedAt < OWNER_RECHECK_MS)) return
+@@ -499,6 +536,7 @@
+             version: 1,
+             pid,
+             instance: await readProcessInstance(pid).catch(() => null),
++            pidNamespace: process.platform === 'linux' ? await fsPromises.readlink('/proc/self/ns/pid').catch(() => null) : undefined,
+             url: credentials.url,
+             token: credentials.token,
+             failoverEnabled: isLimitFailoverConfigured(settings),
+--- a/build/server/lib/opencode/external-plugin-connection.js
++++ b/build/server/lib/opencode/external-plugin-connection.js
+@@ -10,8 +10,12 @@
+     if (!parsed || typeof parsed !== "object") return dormant("the bridge file holds no object")
+     if (typeof parsed.url !== "string" || !URL.canParse(parsed.url)) return dormant("the bridge file names no url")
+     if (typeof parsed.token !== "string" || !parsed.token) return dormant("the bridge file names no token")
+-    if (!isPidAlive(parsed.pid)) return dormant("the bridge file names a dead pid (" + parsed.pid + ")")
+-    if (parsed.pid + ":" + parsed.instance === reusedOwner) return dormant("the pid in the bridge file (" + parsed.pid + ") now belongs to another process")
++    if (Object.hasOwn(parsed, "pidNamespace")) {
++      if (!matchesBridgeOwner(parsed, visibleOwner)) return dormant("cannot verify the namespaced bridge owner")
++    } else {
++      if (!isPidAlive(parsed.pid)) return dormant("the bridge file names a dead pid (" + parsed.pid + ")")
++      if (parsed.pid + ":" + parsed.instance === reusedOwner) return dormant("the pid in the bridge file (" + parsed.pid + ") now belongs to another process")
++    }
+     if (!parsed.tools || typeof parsed.tools !== "object") return dormant("the bridge file names no tools")
+     exemptCallbackFromProxy(parsed.url)
+     return { connection: parsed, reason: null }

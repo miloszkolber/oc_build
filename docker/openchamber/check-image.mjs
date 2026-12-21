@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHmac } from 'node:crypto';
 assert.notEqual(process.getuid(), 0);
 assert.equal(process.versions.node, '24.24.0', 'runtime must be the pinned Node.js patch release');
 const run = (command, args) => {
@@ -13,6 +16,58 @@ assert(!existsSync('/opt/openchamber/extensions/agent-browser'), 'Archived exten
 {
   const root = '/opt/openchamber';
   assert.equal(JSON.parse(readFileSync(`${root}/package.json`)).version, process.env.EXPECTED_VERSION);
+  {
+    const { createExternalPluginBridgeRuntime } = await import(`${root}/build/server/lib/opencode/external-plugin-bridge.js`);
+    const bridge = createExternalPluginBridgeRuntime({
+      fsPromises: fs.promises, path, dataDir: '/tmp/bridge-check',
+      readSettings: async () => ({}), isExternalLocal: () => true,
+      ensureCredentials: () => ({ token: 'fixture', url: 'http://127.0.0.1:1' }),
+    });
+    await bridge.syncBridge();
+    const record = JSON.parse(readFileSync(bridge.bridgeFilePath, 'utf8'));
+    assert.equal(record.pidNamespace, fs.readlinkSync('/proc/self/ns/pid'));
+    const { default: plugin } = await import(`${bridge.pluginDirectory}/index.js`);
+    const expected = createHmac('sha256', 'fixture').update('challenge').digest('base64url');
+    let prove;
+    const hooks = new Proxy({}, { get: () => async () => {} });
+    const ctx = new Proxy({
+      rpc: { register: async (_, methods) => { prove = methods.prove; } },
+      event: { subscribe: async function* () {} },
+    }, { get: (target, key) => target[key] ?? hooks });
+    const proof = async () => (await prove({ nonce: 'challenge' })).proof;
+    const publish = owner => writeFileSync(bridge.bridgeFilePath, JSON.stringify(owner));
+    const stop = await plugin.setup(ctx);
+    try {
+      assert.equal(await proof(), expected);
+      publish({ ...record, instance: 'stale' });
+      assert.equal(await proof(), '');
+      publish({ ...record, pidNamespace: null });
+      assert.equal(await proof(), '');
+    } finally { stop(); }
+
+    // Model a nested writer: the host PID is real, only its inner PID is simulated.
+    const inner = 2147483647;
+    const original = fs.readFileSync;
+    fs.readFileSync = (file, ...args) => {
+      const data = original(file, ...args);
+      return file === `/proc/${process.pid}/status` ? data.replace(/^NSpid:.*$/m, `$&\t${inner}`) : data;
+    };
+    try {
+      publish({ ...record, pid: inner });
+      const dispose = await plugin.setup(ctx);
+      try {
+        assert.equal(await proof(), expected, 'translated owner must prove the connection');
+        publish({ ...record, pid: inner, pidNamespace: 'pid:[0]' });
+        assert.equal(await proof(), '');
+        publish({ ...record, pid: inner - 1 });
+        assert.equal(await proof(), '');
+        publish(record);
+        await bridge.cleanupBridge();
+        assert(!existsSync(bridge.bridgeFilePath));
+        assert.equal(await proof(), '');
+      } finally { dispose(); }
+    } finally { fs.readFileSync = original; }
+  }
   for (const dir of ['build', 'dist', 'node_modules']) assert(existsSync(`${root}/${dir}`));
   if (existsSync(`${root}/build/server/vendor/account-core/index.js`)) {
     const accountCore = await import(`${root}/build/server/vendor/account-core/index.js`);

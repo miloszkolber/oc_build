@@ -2,7 +2,7 @@
 
 # Release to bake in. Override for a specific version; "latest" resolves the
 # newest upstream GitHub release at build time.
-ARG OPENCHAMBER_VERSION=2.10.1
+ARG OPENCHAMBER_VERSION=2.11.1
 
 # --- stage 1: download and prepare the upstream web bundle ---------------------
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS bundle
@@ -17,6 +17,7 @@ RUN apt-get update \
 WORKDIR /opt/openchamber
 COPY self-update.patch /tmp/self-update.patch
 COPY home-repository.patch /tmp/home-repository.patch
+COPY bridge-owner.patch /tmp/bridge-owner.patch
 
 RUN set -eu; \
     version="${OPENCHAMBER_VERSION}"; \
@@ -36,7 +37,8 @@ RUN set -eu; \
     && node -e 'const fs=require("node:fs"); const actual=require("./package.json").version; if(actual!==process.argv[1]) throw Error(`Bundle version ${actual} does not match ${process.argv[1]}`); for(const p of ["build/bin/cli.js","dist/index.html"]) if(!fs.statSync(p).isFile()) throw Error(`Expected bundle file: ${p}`)' "$version"
 
 RUN patch --batch --forward --fuzz=0 -p1 < /tmp/self-update.patch \
-    && patch --batch --forward --fuzz=0 -p1 < /tmp/home-repository.patch
+    && patch --batch --forward --fuzz=0 -p1 < /tmp/home-repository.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /tmp/bridge-owner.patch
 
 # npm resolves omitted dev dependencies too. The unpublished account-core
 # package is already compiled into the release bundle.

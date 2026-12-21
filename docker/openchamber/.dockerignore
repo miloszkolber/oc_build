@@ -5,4 +5,5 @@
 !entrypoint.test.mjs
 !self-update.patch
 !home-repository.patch
+!bridge-owner.patch
 !openchamber-licence.txt

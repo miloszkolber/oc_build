@@ -29,15 +29,17 @@ Docker Hub base images and the Dockerfile frontend are pulled explicitly from Go
 
 From the repository root:
 
-Use `docker build --target bundle docker/openchamber` to check the release layout, apply both strict patches and install production dependencies with pinned build-time npm before building the runtime. Pass the same version and asset digest arguments as for the final image. CI uses this exact stage, so the final build can reuse the checked layers. The npm pin does not lock upstream transitive dependencies.
+Use `docker build --target bundle docker/openchamber` to check the release layout, apply the strict patches and install production dependencies with pinned build-time npm before building the runtime. Pass the same version and asset digest arguments as for the final image. CI uses this exact stage, so the final build can reuse the checked layers. The npm pin does not lock upstream transitive dependencies.
+
+`bridge-owner.patch` records the Linux PID namespace in the external plugin bridge. The generated plugin looks up the writer in the reader's procfs and checks namespace, innermost PID and boot/start identity before using the connection. Unreadable or stale namespaced owners stay dormant. Legacy records retain upstream behavior. No host PID namespace, host procfs mount or additional privileges are required. Verify `loadedInDirectory` through the external plugin status route after deployment, not just registration.
 
 ```sh
 docker build -t openchamber:check \
-  --build-arg OPENCHAMBER_VERSION=2.10.1 docker/openchamber
+  --build-arg OPENCHAMBER_VERSION=2.11.1 docker/openchamber
 
 docker run --rm -i --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges --tmpfs /tmp:exec,size=512m,mode=1777 \
-  --env EXPECTED_VERSION=2.10.1 --entrypoint node \
+  --env EXPECTED_VERSION=2.11.1 --entrypoint node \
   openchamber:check --input-type=module < docker/openchamber/check-image.mjs
 ```
 

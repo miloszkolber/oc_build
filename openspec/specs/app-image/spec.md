@@ -4,7 +4,7 @@
 
 Package the upstream OpenChamber web release with the OS prerequisites it uses, while keeping OpenCode, Chromium and project build toolchains outside the runtime.
 
-Source: [Dockerfile](../../../docker/openchamber/Dockerfile), [entrypoint](../../../docker/openchamber/entrypoint.sh) and the two strict patches. Commands: [package README](../../../docker/openchamber/README.md). Checks: [entrypoint regression](../../../docker/openchamber/entrypoint.test.mjs), [real image check](../../../docker/openchamber/check-image.mjs).
+Source: [Dockerfile](../../../docker/openchamber/Dockerfile), [entrypoint](../../../docker/openchamber/entrypoint.sh) and the strict patches. Commands: [package README](../../../docker/openchamber/README.md). Checks: [entrypoint regression](../../../docker/openchamber/entrypoint.test.mjs), [real image check](../../../docker/openchamber/check-image.mjs).
 
 ## Requirements
 
