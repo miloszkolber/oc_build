@@ -86,3 +86,11 @@ The image SHALL publish the Linux PID namespace with the external bridge owner a
 #### Scenario: Stale or unverifiable identity
 - **WHEN** a namespaced owner is gone, unreadable or has a different start identity
 - **THEN** the plugin remains dormant and returns no bridge proof
+
+### Requirement: Effective server patches
+The packaged CLI SHALL serve the patched modules rather than an unpatched compiled copy.
+
+#### Scenario: Offline CLI startup
+- **GIVEN** a disposable configuration and a loopback external API fixture
+- **WHEN** the packaged CLI serves the application
+- **THEN** it reports no available update, refuses installation and publishes the Linux bridge namespace with a namespace-aware plugin
