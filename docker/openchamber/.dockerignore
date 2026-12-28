@@ -6,4 +6,5 @@
 !self-update.patch
 !home-repository.patch
 !bridge-owner.patch
+!runtime-entry.patch
 !openchamber-licence.txt

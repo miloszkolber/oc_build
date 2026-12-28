@@ -1,0 +1,10 @@
+--- a/build/server/index.js
++++ b/build/server/index.js
+@@ -12,5 +12,5 @@
+ const { widenThreadPool } = await import('./lib/directory-reachability/thread-pool.js');
+ widenThreadPool();
+-const runtime = await import("./bundle.js");
++const runtime = await import("./runtime.js");
+ export const { gracefulShutdown, setupProxy, restartOpenCode, startWebUiServer, parseArgs, } = runtime;
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file

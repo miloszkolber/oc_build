@@ -25,7 +25,7 @@ Publishing does not itself deploy a container. Watchtower or an explicit host ro
 
 ## Build locally
 
-Docker Hub base images and the Dockerfile frontend are pulled explicitly from Google's public `mirror.gcr.io` cache to avoid anonymous GitHub-runner HTTP 429 failures. Node 22, Debian bookworm and Bun 1.4.4 are the current bases; the frontend version is pinned in the Dockerfile header. The runtime artifact comes from `nodejs.org` with a pinned SHA-256. When the cache was introduced, all four manifest digests matched Docker Hub exactly. Distroless still comes from its existing `gcr.io` source. No registry credentials are needed. Google keeps cached images in sync, but cache availability is not guaranteed. A cache miss fails explicitly rather than silently bypassing the fix with a rate-limited Docker Hub pull. Recheck availability when changing base versions.
+Docker Hub base images and the Dockerfile frontend are pulled explicitly from Google's public `mirror.gcr.io` cache to avoid anonymous GitHub-runner HTTP 429 failures. Node 22, Debian bookworm and Bun 1.4.5 are the current bases; the frontend version is pinned in the Dockerfile header. The runtime artifact comes from `nodejs.org` with a pinned SHA-256. When the cache was introduced, all four manifest digests matched Docker Hub exactly. Distroless still comes from its existing `gcr.io` source. No registry credentials are needed. Google keeps cached images in sync, but cache availability is not guaranteed. A cache miss fails explicitly rather than silently bypassing the fix with a rate-limited Docker Hub pull. Recheck availability when changing base versions.
 
 From the repository root:
 
@@ -35,15 +35,17 @@ Use `docker build --target bundle docker/openchamber` to check the release layou
 
 ```sh
 docker build -t openchamber:check \
-  --build-arg OPENCHAMBER_VERSION=2.11.1 docker/openchamber
+  --build-arg OPENCHAMBER_VERSION=2.12.1 docker/openchamber
 
 docker run --rm -i --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges --tmpfs /tmp:exec,size=512m,mode=1777 \
-  --env EXPECTED_VERSION=2.11.1 --entrypoint node \
+  --env EXPECTED_VERSION=2.12.1 --entrypoint node \
   openchamber:check --input-type=module < docker/openchamber/check-image.mjs
 ```
 
 Set `EXPECTED_VERSION` to the baked upstream version. No named build context or browser sources are needed. Record source revision and deployed image IDs. Mutable base/dependency resolutions mean builds are not bit-reproducible.
+
+`runtime-entry.patch` selects the shipped `runtime.js` module graph instead of the unpatched `bundle.js` copy introduced in 2.12. The offline check starts the packaged entrypoint with a loopback OpenCode fixture and disposable state. It exercises update refusal, the home checkout opt-in and plugin generation through the running server.
 
 ## Browser operation
 

@@ -2,7 +2,7 @@
 
 # Release to bake in. Override for a specific version; "latest" resolves the
 # newest upstream GitHub release at build time.
-ARG OPENCHAMBER_VERSION=2.11.1
+ARG OPENCHAMBER_VERSION=2.12.1
 
 # --- stage 1: download and prepare the upstream web bundle ---------------------
 FROM mirror.gcr.io/library/node:22-bookworm-slim AS bundle
@@ -18,6 +18,7 @@ WORKDIR /opt/openchamber
 COPY self-update.patch /tmp/self-update.patch
 COPY home-repository.patch /tmp/home-repository.patch
 COPY bridge-owner.patch /tmp/bridge-owner.patch
+COPY runtime-entry.patch /tmp/runtime-entry.patch
 
 RUN set -eu; \
     version="${OPENCHAMBER_VERSION}"; \
@@ -38,7 +39,8 @@ RUN set -eu; \
 
 RUN patch --batch --forward --fuzz=0 -p1 < /tmp/self-update.patch \
     && patch --batch --forward --fuzz=0 -p1 < /tmp/home-repository.patch \
-    && patch --batch --forward --fuzz=0 -p1 < /tmp/bridge-owner.patch
+    && patch --batch --forward --fuzz=0 -p1 < /tmp/bridge-owner.patch \
+    && patch --batch --forward --fuzz=0 -p1 < /tmp/runtime-entry.patch
 
 # npm resolves omitted dev dependencies too. The unpublished account-core
 # package is already compiled into the release bundle.
@@ -81,7 +83,7 @@ RUN set -eu; \
 # --- stage 2: the few host tools OpenChamber actually uses ---------------------
 # Collected with their shared-library closure so the runtime stage needs no
 # package manager. bash keeps the web terminal usable; git backs source control.
-FROM mirror.gcr.io/oven/bun:1.4.4 AS bun-runtime
+FROM mirror.gcr.io/oven/bun:1.4.5 AS bun-runtime
 
 FROM mirror.gcr.io/library/debian:bookworm-slim AS tools
 

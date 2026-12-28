@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -118,6 +121,52 @@ assert(!existsSync('/opt/openchamber/extensions/agent-browser'), 'Archived exten
     assert.equal(await isGitRepository('/tmp/image-check'), true);
   `]);
   assert.equal(run('node', [`${root}/build/bin/cli.js`, '--version']), process.env.EXPECTED_VERSION);
+  // Direct imports alone cannot detect an unpatched precompiled server entry.
+  const home = '/tmp/image-check';
+  const data = '/tmp/served-check';
+  const api = createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.url === '/api/info') return res.end(JSON.stringify({ version: '2.6.7', pid: process.pid }));
+    res.writeHead(404).end('{}');
+  });
+  api.listen(0, '127.0.0.1');
+  await once(api, 'listening');
+  const url = 'http://127.0.0.1:18498';
+  const server = spawn('/bin/sh', ['/entrypoint.sh'], {
+    cwd: home, stdio: 'ignore',
+    env: {
+      PATH: process.env.PATH, NODE_ENV: 'production', HOME: home,
+      OPENCHAMBER_HOST: '127.0.0.1', OPENCHAMBER_PORT: '18498',
+      OPENCHAMBER_DATA_DIR: data, OPENCHAMBER_ALLOWED_HOME_REPOSITORY: home,
+      OPENCODE_HOST: `http://127.0.0.1:${api.address().port}`, OPENCODE_SKIP_START: 'true',
+    },
+  });
+  const exit = once(server, 'exit');
+  try {
+    const request = (route, method = 'GET') => fetch(url + route, { method, signal: AbortSignal.timeout(5000) });
+    const deadline = Date.now() + 30000;
+    while (!(await request('/health').catch(() => null))?.ok) {
+      assert(server.exitCode === null && Date.now() < deadline, 'packaged CLI failed to start');
+      await delay(150);
+    }
+    assert.deepEqual(await (await request('/api/openchamber/update-check')).json(), { available: false });
+    const install = await request('/api/openchamber/update-install', 'POST');
+    assert.equal(install.status, 503);
+    assert.match((await install.json()).error, /In-app updates are disabled/);
+    assert.equal((await (await request(`/api/git/check?directory=${home}`)).json()).isGitRepository, true);
+    while (!existsSync(`${data}/runtime-bridge.json`)) {
+      assert(server.exitCode === null && Date.now() < deadline, 'packaged CLI did not publish the bridge');
+      await delay(150);
+    }
+    const bridge = JSON.parse(readFileSync(`${data}/runtime-bridge.json`, 'utf8'));
+    assert.equal(bridge.pidNamespace, fs.readlinkSync('/proc/self/ns/pid'));
+    assert.match(readFileSync(`${data}/plugins/openchamber/index.js`, 'utf8'), /matchesBridgeOwner/);
+  } finally {
+    server.kill('SIGKILL');
+    api.closeAllConnections();
+    api.close();
+    await exit;
+  }
   for (const directory of ['build']) for (const file of readdirSync(`${root}/${directory}`, { recursive: true })) {
     if (/\.(js|mjs|cjs)$/.test(file) && !/\.(test|spec)\./.test(file)) run('node', ['--check', `${root}/${directory}/${file}`]);
   }

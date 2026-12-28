@@ -259,8 +259,13 @@ export async function inspectImageLabels(reference) {
   const directory = await mkdtemp(join(process.env.RUNNER_TEMP, 'openchamber-latest-labels-'));
   try {
     try {
-      await run('docker', ['pull', reference], { timeout: 180_000, killSignal: 'SIGKILL', maxBuffer: 256 * 1024 });
-    } catch { throw new Error('Digest-pinned image pull failed or exceeded its time/output limit'); }
+      await run('docker', ['pull', '--quiet', reference], { timeout: 180_000, killSignal: 'SIGKILL', maxBuffer: 256 * 1024 });
+    } catch (error) {
+      // Do not expose daemon output or registry credentials in workflow logs.
+      const reason = error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ? 'output limit'
+        : error.killed ? 'terminated or timed out' : 'command failed';
+      throw new Error(`Digest-pinned image pull failed: ${reason}`);
+    }
     let stdout;
     try {
       ({ stdout } = await run('docker', ['image', 'inspect', reference, '--format', '{{json .Config.Labels}}'],

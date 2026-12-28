@@ -45,7 +45,7 @@ OPENSPEC_TELEMETRY=0 openspec --version | grep -qx '2.2.0' || fail "OpenSpec ver
 rustc --version | grep -q '^rustc 1\.100\.1 ' || fail "rustc version"
 pnpm --version | grep -Fxq '11.29.1' || fail "pnpm version"
 uv --version | grep -qE '^uv 0\.13\.17( |$)' || fail "uv version"
-obscura --version | grep -Fxq 'obscura 0.2.9' || fail "Obscura version"
+obscura --version | grep -Fxq 'obscura 0.3.0' || fail "Obscura version"
 
 # Verify the default CDP origin boundary without publishing a port.
 python3 - <<'PY' || fail "CDP origin policy"

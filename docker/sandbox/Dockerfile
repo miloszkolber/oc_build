@@ -67,8 +67,8 @@ RUN printf 'export PATH=/opt/rust/bin:/usr/local/go/bin:$PATH\n' > /etc/profile.
 
 # Headless browser: Obscura (Rust, CDP) replaces the separate Chromium MCP
 # image. playwright-core adds interaction without downloading a browser.
-ARG OBSCURA_VERSION=0.2.9
-ARG OBSCURA_SHA256=c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25
+ARG OBSCURA_VERSION=0.3.0
+ARG OBSCURA_SHA256=ec768f4ebe0148c32985e62114397a86974691e9f0364d14b24057aab4df1bdd
 RUN set -eu; \
     curl -fsSL -o /tmp/obscura.tgz "https://github.com/h4ckf0r0day/obscura/releases/download/v${OBSCURA_VERSION}/obscura-x86_64-linux.tar.gz"; \
     printf '%s  /tmp/obscura.tgz\n' "$OBSCURA_SHA256" | sha256sum --check --status; \

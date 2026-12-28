@@ -17,7 +17,7 @@ Copied from pinned upstream images so the runtime needs no package downloader fo
 | pnpm 11.29.1 | `npm install -g` at build | JavaScript package management |
 | uv 0.13.17 + uvx | `ghcr.io/astral-sh/uv:0.13.17` | Python env/deps, uncanny_lab |
 | OpenSpec 2.2.0 | `@fission-ai/openspec@2.2.0` | spec-driven change validation |
-| Obscura 0.2.9 | `h4ckf0r0day/obscura` standard release, SHA-256 pinned | headless browser engine and CDP server |
+| Obscura 0.3.0 | `h4ckf0r0day/obscura` standard release, SHA-256 pinned | headless browser engine and CDP server |
 | playwright-core 1.66.1 | npm install, no browser download | scripted interaction over Obscura CDP |
 
 Most upstream images use versioned tags rather than immutable digests. Mutable tags and Debian package resolution mean the build is not bit-reproducible. The build inventory records the versions actually assembled.
