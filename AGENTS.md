@@ -7,6 +7,6 @@
 - MODIFIED deltas replace whole requirements. Preserve unaffected scenarios. Sync and archive after verification/review, not merely because files exist. Follow the archive workflow in openspec/README.md.
 - Small corrections may use a reviewed diff. Acceptance/docs-only changes use `skip_specs: true`. Never fabricate completed task or archive history.
 - Run `bun scripts/check-docs.mjs` and the pinned upstream validation documented in `openspec/README.md`. Update specs and evidence with the code, not afterward.
-- Use the sandbox service for builds, tests and development tooling; Docker itself is a host-installed tool. Record new tools in docker/sandbox/Dockerfile and its checks, not on the host.
+- Use the running OpenChamber service's `workspace` command for builds, tests and development tooling. Docker itself is a host-installed tool. Record new tools in docker/openchamber/Dockerfile and its checks, not on the host.
 - Package READMEs own commands. Host deployment and OpenCode are separate owners. Publishing an image does not authorize rollout or a service restart.
 - Browser MCP evidence is not native desktop acceptance. Guest permissions and sandbox mounts are trust grants, not OS isolation. Keep secrets out of artifacts.

@@ -8,7 +8,7 @@ Containerized OpenChamber and native OpenCode must see workspace paths at the sa
 
 A healthy app and successful container-local file operation do not prove native workspace bootstrap. Check `/api/fs/home`, then location/config/form/permission bootstrap at the returned root. Create/read/delete only an owned probe session. Inspect the client warning and preserve authored data. A `LocationNotFoundError` does not justify recursive ownership or permission changes.
 
-Native Web/control flags and `browserProvider=builtin` concern app integration. Managed-child plugin injection must not be assumed to reach external OpenCode. Inspect its actual advertised interfaces before adding integration. Framework toolchains, speech models and service credentials retain their own owners. The sandbox branch supplies build tooling, not the browser MCP.
+Native Web/control flags and `browserProvider=builtin` concern app integration. Managed-child plugin injection must not be assumed to reach external OpenCode. Inspect its actual advertised interfaces before adding integration. The app image supplies build tools and the headless CLI, not a browser MCP.
 
 ## Search projection blocker
 

@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+if (( ! $# )); then
+    echo 'usage: workspace COMMAND [ARG...]' >&2
+    exit 2
+fi
+scratch=$(mktemp -d /tmp/workspace.XXXXXXXXXX)
+trap 'rm -rf -- "$scratch"' EXIT
+mkdir "$scratch"/{home,tmp,config,data,state,cache}
+
+# Keep the service environment out of ordinary development commands. This is
+# not process isolation: the UI and commands run as the same user.
+env -i \
+    PATH=/opt/rust/bin:/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin \
+    LANG=C.UTF-8 TERM="${TERM:-dumb}" \
+    HOME="$scratch/home" TMPDIR="$scratch/tmp" \
+    XDG_CONFIG_HOME="$scratch/config" XDG_DATA_HOME="$scratch/data" \
+    XDG_STATE_HOME="$scratch/state" XDG_CACHE_HOME="$scratch/cache" \
+    GIT_CONFIG_GLOBAL="$HOME/.gitconfig" npm_config_userconfig="$HOME/.npmrc" \
+    RUSTUP_HOME="$RUSTUP_HOME" CARGO_HOME="$CARGO_HOME" \
+    BUN_INSTALL_CACHE_DIR="$BUN_INSTALL_CACHE_DIR" npm_config_cache="$npm_config_cache" \
+    PNPM_HOME="$PNPM_HOME" PNPM_STORE_DIR="$PNPM_STORE_DIR" \
+    GOTOOLCHAIN="$GOTOOLCHAIN" GOPATH="$GOPATH" GOMODCACHE="$GOMODCACHE" GOCACHE="$GOCACHE" \
+    PIP_CACHE_DIR="$PIP_CACHE_DIR" UV_CACHE_DIR="$UV_CACHE_DIR" UV_PYTHON_INSTALL_DIR="$UV_PYTHON_INSTALL_DIR" \
+    "$@"

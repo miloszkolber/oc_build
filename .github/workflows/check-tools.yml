@@ -1,0 +1,19 @@
+name: Workspace tool checks
+on:
+  pull_request:
+    paths: ['docker/openchamber/**', '.github/workflows/check-tools.yml']
+permissions:
+  contents: read
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          docker build --target workspace-tools -t workspace-check docker/openchamber
+          docker run --rm --network none --read-only --tmpfs /tmp:exec,mode=1777 \
+            --tmpfs /cache:uid=1000,gid=1000 --user 1000:1000 --entrypoint workspace \
+            workspace-check bash /usr/local/share/sandbox/check-image.sh

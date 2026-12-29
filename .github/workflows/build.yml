@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'docker/openchamber/Dockerfile'
+      - 'docker/openchamber/tools/**'
       - 'docker/openchamber/.dockerignore'
       - 'docker/openchamber/entrypoint.sh'
       - 'docker/openchamber/entrypoint.test.mjs'
@@ -134,8 +135,10 @@ jobs:
             node docker/openchamber/releases.mjs verify-origin
           timeout 180 docker run --rm --interactive --network none --read-only --cap-drop ALL \
             --security-opt no-new-privileges --tmpfs /tmp:exec,size=512m,mode=1777 --shm-size=512m \
-            --env "EXPECTED_VERSION=$VERSION" --entrypoint node "$IMAGE" \
+            --tmpfs /cache:uid=1000,gid=1000 --env "EXPECTED_VERSION=$VERSION" --entrypoint node "$IMAGE" \
             --input-type=module < docker/openchamber/check-image.mjs
+          docker run --rm --network none --volume "$PWD:/repo:ro" --workdir /repo --tmpfs /cache:uid=1000,gid=1000 \
+            --entrypoint workspace "$IMAGE" bash -ec 'bun test scripts/check-docs.test.mjs; bun scripts/check-docs.mjs; OPENSPEC_TELEMETRY=0 openspec validate --all --strict'
       - name: Publish one canonical tag
         id: publish
         if: steps.prepare.outputs.skip != 'true'

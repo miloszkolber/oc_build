@@ -2,10 +2,10 @@
 
 This directory owns the app image, release automation and app runtime checks. The headless browser CLI is part of the [agent sandbox](../sandbox/README.md). Deployment belongs to the local deployment owner.
 
-## Active images
+## Runtime
 
-- `app`: upstream OpenChamber web release, external OpenCode, Bash/Git, a single BusyBox for basic commands, SSH client and `ps` for terminal cleanup, with their library closure. A UID/GID 1000 `core` identity supports SSH and user lookup. No package manager, Chromium or Agent Browser extension.
-- The app uses distroless Node 24 (`nodejs24-debian12`), UID 1000 and build-time dependency installation. No runtime dependency downloads are required. The runtime binary is the official Node.js 24.24.0 Linux x64 build, checksum-pinned in the Dockerfile and copied over the older distroless binary.
+- The Debian image runs as `core` (1000:1000) and includes Bash, Git, SSH, `ps` and [development tools](../sandbox/README.md). It ships neither Docker nor Chromium.
+- The server uses the checksum-pinned official Node.js 24.24.0 binary. `workspace` selects development Node 22 and omits the service environment. It shares the live container, not a security boundary.
 - Upstream OpenChamber 2.5.1 and later require OpenCode 2.1.0 or newer, and the 2.5.2 diagnostics memory snapshot needs 2.1.4. The entrypoint only probes `/api/info` and connects; OpenCode's version and lifecycle stay with the deployment.
 - The custom Agent Browser extension and its unused panel/surface patches have been removed. The app image does not package a guest browser provider. The built-in browser panel runs in the desktop client.
 
@@ -13,11 +13,7 @@ This directory owns the app image, release automation and app runtime checks. Th
 
 App releases use upstream `openchamber-web-<version>.tgz`, with an optional `OPENCHAMBER_ASSET_SHA256` integrity pin. Canonical tags are `<version>-r<releaseId>`, and the newest stable release is promoted to `latest`. Prereleases never become `latest`.
 
-Relevant pushes rebuild the newest app release. The sandbox has its own publication workflow.
-
-Each workflow runs its own isolated image check before publication. This directory's `check-image.mjs` covers CLI, Git/shell/basic file commands, SSH/user identity, PTY output, terminal process cleanup, runtime syntax and absence of Chromium. The sandbox image check covers its browser CLI.
-
-Pure distroless without any OS tools is not compatible with native terminals, Git SSH remotes, shebang scripts or terminal process cleanup. These small, explicitly consumed tools are the deliberate exception. Project language/package toolchains and optional integration credentials are not all bundled into the web server.
+Relevant pushes rebuild the newest app release. `check-image.mjs` covers the CLI, Git, shell, SSH, user identity, PTY output, process cleanup, runtime syntax and the offline tool and browser suite. The pull-request tool check does not publish.
 
 Upstream rejects repositories rooted at the user's home directory even when Git itself detects them. The image applies `home-repository.patch`: `OPENCHAMBER_ALLOWED_HOME_REPOSITORY` opts in to exactly one existing home-root checkout, such as the deployment's own home repository. This is a local image setting, not an upstream environment variable. Unset/mismatched paths stay rejected. Filesystem-root detection and home/root VCS initialization guards remain unchanged. Restricted image checks cover the opt-in and both guards. The strict patch fails the build if the upstream implementation changes.
 
@@ -25,7 +21,7 @@ Publishing does not itself deploy a container. Watchtower or an explicit host ro
 
 ## Build locally
 
-Docker Hub base images and the Dockerfile frontend are pulled explicitly from Google's public `mirror.gcr.io` cache to avoid anonymous GitHub-runner HTTP 429 failures. Node 22, Debian bookworm and Bun 1.4.5 are the current bases; the frontend version is pinned in the Dockerfile header. The runtime artifact comes from `nodejs.org` with a pinned SHA-256. When the cache was introduced, all four manifest digests matched Docker Hub exactly. Distroless still comes from its existing `gcr.io` source. No registry credentials are needed. Google keeps cached images in sync, but cache availability is not guaranteed. A cache miss fails explicitly rather than silently bypassing the fix with a rate-limited Docker Hub pull. Recheck availability when changing base versions.
+Docker Hub bases and the Dockerfile frontend use `mirror.gcr.io`. A cache miss fails rather than falling back to rate-limited pulls. The application runtime archive comes from `nodejs.org` with a pinned SHA-256.
 
 From the repository root:
 
@@ -39,7 +35,7 @@ docker build -t openchamber:check \
 
 docker run --rm -i --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges --tmpfs /tmp:exec,size=512m,mode=1777 \
-  --env EXPECTED_VERSION=2.12.1 --entrypoint node \
+  --tmpfs /cache:uid=1000,gid=1000 --env EXPECTED_VERSION=2.12.1 --entrypoint node \
   openchamber:check --input-type=module < docker/openchamber/check-image.mjs
 ```
 

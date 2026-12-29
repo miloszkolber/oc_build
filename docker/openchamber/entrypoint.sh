@@ -27,8 +27,7 @@ fetch(`${base}/api/info`, { headers })
         echo "[openchamber] OpenCode server at ${target} did not become ready" >&2
         exit 1
     fi
-    # Distroless runtime does not include coreutils; use the bundled Node
-    # runtime for the retry delay instead of relying on an external sleep.
+    # Keep the readiness loop independent of external sleep commands.
     node -e 'setTimeout(() => {}, 1000)'
 done
 

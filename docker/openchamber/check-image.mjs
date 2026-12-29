@@ -18,6 +18,14 @@ const run = (command, args) => {
 assert(!existsSync('/opt/openchamber/extensions/agent-browser'), 'Archived extension must not be packaged');
 {
   const root = '/opt/openchamber';
+  assert.equal(run('id', ['-un']), 'core');
+  assert.match(run('workspace', ['bash', '/usr/local/share/sandbox/check-image.sh']), /sandbox image check OK/);
+  assert.match(run('env', ['OPENCODE_SERVER_PASSWORD=fixture', 'workspace', 'bash', '-ec',
+    'test -z "${OPENCODE_SERVER_PASSWORD+x}${NODE_ENV+x}"; test -d "$TMPDIR"; node --version']), /^v22\./);
+  const failed = spawnSync('workspace', ['bash', '-c', 'echo "$HOME"; exit 42'], { encoding: 'utf8' });
+  assert.equal(failed.status, 42);
+  assert.match(failed.stdout.trim(), /^\/tmp\/workspace\.[a-zA-Z0-9]+\/home$/);
+  assert(!existsSync(failed.stdout.trim()));
   assert.equal(JSON.parse(readFileSync(`${root}/package.json`)).version, process.env.EXPECTED_VERSION);
   {
     const { createExternalPluginBridgeRuntime } = await import(`${root}/build/server/lib/opencode/external-plugin-bridge.js`);

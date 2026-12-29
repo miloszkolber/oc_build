@@ -51,9 +51,6 @@ RUN node -e 'const fs=require("node:fs"); const p="./package.json"; const j=JSON
 
 
 # --- stage 1b: official Node.js runtime patch level ---------------------------
-# The distroless nodejs24-debian12 index still ships 24.14.0, so the runtime
-# takes the official 24.x binary. Only the binary and its licence are copied;
-# the runtime stage gains no package manager or shell.
 FROM mirror.gcr.io/library/debian:bookworm-slim AS node-runtime
 
 ARG NODE_VERSION=24.24.0
@@ -80,70 +77,113 @@ RUN set -eu; \
     rm -f "$node_tgz"
 
 
-# --- stage 2: the few host tools OpenChamber actually uses ---------------------
-# Collected with their shared-library closure so the runtime stage needs no
-# package manager. bash keeps the web terminal usable; git backs source control.
-FROM mirror.gcr.io/oven/bun:1.4.5 AS bun-runtime
+# Development tools share the final filesystem, not the bundle preflight.
+FROM mirror.gcr.io/oven/bun:1.4.5 AS bun
+FROM mirror.gcr.io/library/golang:1.27-bookworm AS go
+FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
+FROM mirror.gcr.io/library/rust:1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS rust
 
-FROM mirror.gcr.io/library/debian:bookworm-slim AS tools
+FROM mirror.gcr.io/library/node:22-bookworm-slim AS workspace-tools
 
-RUN apt-get update \
+# Shared, persistent caches. One download serves every repository and every
+# run. GOTOOLCHAIN=local forbids Go from silently fetching a second toolchain.
+ENV PATH=/opt/rust/bin:/usr/local/go/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \
+    RUSTUP_HOME=/opt/rustup \
+    CARGO_HOME=/cache/cargo \
+    BUN_INSTALL_CACHE_DIR=/cache/bun \
+    npm_config_cache=/cache/npm \
+    PNPM_HOME=/cache/pnpm \
+    PNPM_STORE_DIR=/cache/pnpm-store \
+    GOTOOLCHAIN=local \
+    GOPATH=/cache/go \
+    GOMODCACHE=/cache/go/mod \
+    GOCACHE=/cache/go/build \
+    PIP_CACHE_DIR=/cache/pip \
+    UV_CACHE_DIR=/cache/uv \
+    UV_PYTHON_INSTALL_DIR=/cache/uv/python
+
+RUN groupmod -n core node && usermod -l core -d /home/core -m -s /bin/bash node \
+    && apt-get update \
     && apt-get install --no-install-recommends -y \
-        bash git busybox openssh-client procps ca-certificates \
+        build-essential pkg-config \
+        git openssh-client curl ca-certificates \
+        jq ripgrep file unzip zip xz-utils tar patch less procps util-linux \
+        python3 python3-venv python3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=bun-runtime /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=go /usr/local/go /usr/local/go
+COPY --from=uv /uv /usr/local/bin/uv
+COPY --from=uv /uvx /usr/local/bin/uvx
+COPY --from=rust /usr/local/rustup /opt/rustup
+COPY --from=rust /usr/local/cargo/bin /opt/rust/bin
 
-# Exercise the real shell entrypoint with only its Bun-backed node shim on PATH.
-COPY entrypoint.sh entrypoint.test.mjs /tmp/entrypoint-regression/
-RUN --network=none bun /tmp/entrypoint-regression/entrypoint.test.mjs
+RUN npm install --global --no-audit --no-fund pnpm@11.29.1 @fission-ai/openspec@2.2.0 \
+    && rm -f /usr/local/bin/pnpm \
+    && printf '#!/bin/sh\nexec node /usr/local/lib/node_modules/pnpm/bin/pnpm.mjs --store-dir "${PNPM_STORE_DIR:-/cache/pnpm-store}" "$@"\n' > /usr/local/bin/pnpm \
+    && chmod +x /usr/local/bin/pnpm \
+    && npm cache clean --force
 
-# cp --parents with absolute /bin, /usr sources only resolves the symlinked
-# Debian /usr layout correctly from the filesystem root.
-WORKDIR /
+# Debian login shells source /etc/profile, which rewrites PATH and drops
+# /usr/local/go/bin. Re-add it so `bash -l` and `sh -lc` both find Go.
+RUN printf 'export PATH=/opt/rust/bin:/usr/local/go/bin:$PATH\n' > /etc/profile.d/sandbox-path.sh
+
+# Headless browser: Obscura (Rust, CDP) replaces the separate Chromium MCP
+# image. playwright-core adds interaction without downloading a browser.
+ARG OBSCURA_VERSION=0.3.0
+ARG OBSCURA_SHA256=ec768f4ebe0148c32985e62114397a86974691e9f0364d14b24057aab4df1bdd
+RUN set -eu; \
+    curl -fsSL -o /tmp/obscura.tgz "https://github.com/h4ckf0r0day/obscura/releases/download/v${OBSCURA_VERSION}/obscura-x86_64-linux.tar.gz"; \
+    printf '%s  /tmp/obscura.tgz\n' "$OBSCURA_SHA256" | sha256sum --check --status; \
+    tar -xzf /tmp/obscura.tgz -C /usr/local/bin obscura obscura-worker; \
+    chmod 0755 /usr/local/bin/obscura /usr/local/bin/obscura-worker; \
+    rm /tmp/obscura.tgz; \
+    mkdir -p /usr/local/share/licenses/bun /usr/local/share/licenses/uv /usr/local/share/licenses/obscura
+
+# Standalone binary copies do not bring the upstream notices along.
+ADD --chmod=0644 --checksum=sha256:50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a \
+    https://raw.githubusercontent.com/h4ckf0r0day/obscura/v${OBSCURA_VERSION}/LICENSE /usr/local/share/licenses/obscura/LICENSE
+ADD --chmod=0644 --checksum=sha256:362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd \
+    https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md /usr/local/share/licenses/bun/LICENSE.md
+ADD --chmod=0644 --checksum=sha256:1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3 \
+    https://raw.githubusercontent.com/astral-sh/uv/0.13.17/LICENSE-MIT /usr/local/share/licenses/uv/LICENSE-MIT
+ADD --chmod=0644 --checksum=sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 \
+    https://raw.githubusercontent.com/astral-sh/uv/0.13.17/LICENSE-APACHE /usr/local/share/licenses/uv/LICENSE-APACHE
 
 RUN set -eu; \
-    mkdir -p /rootfs; \
-    rootfs=/rootfs; \
-    copy_with_libs() { \
-        cp -a --parents "$1" "$rootfs"; \
-        ldd "$1" | grep -oE '/[^ ]+\.so[^ ]*' | sort -u | while read -r lib; do \
-            [ -e "$lib" ] || continue; \
-            mkdir -p "$rootfs$(dirname "$lib")"; \
-            cp -aL "$lib" "$rootfs$lib"; \
-        done; \
-    }; \
-    copy_with_libs /bin/bash; \
-    copy_with_libs /usr/bin/git; \
-    copy_with_libs /usr/bin/busybox; \
-    copy_with_libs /usr/bin/tar; \
-    copy_with_libs /usr/bin/ssh; \
-    copy_with_libs /usr/bin/ps; \
-    mkdir -p /rootfs/bin /rootfs/usr/bin; \
-    ln -s /usr/bin/ps /rootfs/bin/ps; \
-    for command in env ls cat cp mv rm mkdir rmdir touch head tail grep sed awk find xargs sort cut wc tr tee dirname basename readlink date sleep timeout kill ln stat chmod du df expr uname hostname id bzip2 bunzip2; do \
-        ln -s busybox "/rootfs/usr/bin/$command"; \
-    done; \
-    mkdir -p /rootfs/etc; \
-    printf 'root:x:0:0:root:/root:/sbin/nologin\nnobody:x:65534:65534:nobody:/nonexistent:/sbin/nologin\nnonroot:x:65532:65532:nonroot:/home/nonroot:/sbin/nologin\ncore:x:1000:1000:Core runtime:/home/core:/bin/bash\n' > /rootfs/etc/passwd; \
-    printf 'root:x:0:\nnogroup:x:65534:\nnonroot:x:65532:\ncore:x:1000:\n' > /rootfs/etc/group; \
-    for helper in /usr/lib/git-core/*; do \
-        [ -f "$helper" ] && [ -x "$helper" ] || continue; \
-        copy_with_libs "$helper"; \
-    done; \
-    cp -a --parents /usr/share/git-core/templates /rootfs; \
-    ln -s bash /rootfs/bin/sh; \
-    rm -rf /rootfs/usr/lib/git-core/*.test; \
-    mkdir -p /rootfs/usr/share/licenses/debian; \
-    dpkg-query -W | cut -f1 | while read -r package; do \
-        name=$(printf '%s' "$package" | cut -d: -f1); \
-        copyright="/usr/share/doc/$name/copyright"; \
-        [ -f "$copyright" ] && cp "$copyright" "/rootfs/usr/share/licenses/debian/$name.copyright"; \
-    done; \
-    cp -a --parents /usr/share/doc/git/copyright /rootfs
+    mkdir -p /opt/browser; \
+    cd /opt/browser; \
+    printf '{"name":"sandbox-browser","private":true,"type":"module"}\n' > package.json; \
+    npm install --omit=dev --no-audit --no-fund playwright-core@1.66.1; \
+    npm cache clean --force; \
+    cp node_modules/playwright-core/LICENSE /usr/local/share/licenses/playwright-core-LICENSE
 
-# --- stage 3: distroless runtime ----------------------------------------------
-FROM gcr.io/distroless/nodejs24-debian12 AS app
+COPY tools/browser-cli.mjs /opt/browser/cli.mjs
+RUN chmod 0755 /opt/browser/cli.mjs && ln -s /opt/browser/cli.mjs /usr/local/bin/browser
+
+COPY tools/check-image.sh /usr/local/share/sandbox/check-image.sh
+COPY --chmod=0755 tools/workspace /usr/local/bin/workspace
+RUN --network=none workspace bash /usr/local/share/sandbox/check-image.sh
+
+RUN printf '%s\n' \
+    "bun $(bun --version)" \
+    "go $(go version | awk '{print $3}')" \
+    "rustc $(rustc --version)" \
+    "cargo $(cargo --version)" \
+    "node $(node --version)" \
+    "npm $(npm --version)" \
+    "pnpm $(pnpm --version)" \
+    "python3 $(python3 --version | awk '{print $2}')" \
+    "uv $(uv --version | awk '{print $2}')" \
+    "openspec $(OPENSPEC_TELEMETRY=0 openspec --version)" \
+    "obscura $(obscura --version | awk '{print $2}')" \
+    "playwright-core $(cd /opt/browser && node -p "require('playwright-core/package.json').version")" \
+    > /usr/local/share/sandbox/sandbox-build.txt
+
+COPY entrypoint.sh entrypoint.test.mjs /tmp/entrypoint-regression/
+RUN --network=none bun /tmp/entrypoint-regression/entrypoint.test.mjs && rm -rf /tmp/entrypoint-regression
+
+FROM workspace-tools AS app
 
 ARG OPENCHAMBER_VERSION
 
@@ -152,11 +192,9 @@ LABEL org.opencontainers.image.title="openchamber" \
       org.opencontainers.image.source="https://github.com/openchamber/openchamber" \
       org.opencontainers.image.version="${OPENCHAMBER_VERSION}"
 
-COPY --from=tools /rootfs/ /
-
 ENV HOME=/home/core \
     NODE_ENV=production \
-    PATH=/nodejs/bin:/usr/local/bin:/usr/bin:/bin
+    PATH=/nodejs/bin:${PATH}
 
 WORKDIR /opt/openchamber
 
@@ -170,7 +208,7 @@ COPY --from=node-runtime /opt/node/LICENSE /nodejs/LICENSE
 COPY --chmod=0755 entrypoint.sh /entrypoint.sh
 COPY openchamber-licence.txt /usr/share/licenses/openchamber/LICENSE
 
-# uid/gid 1000 matches the host bind-mount owner; distroless has no user tooling.
+# uid/gid 1000 matches the host bind-mount owner.
 USER 1000:1000
 WORKDIR /home/core
 

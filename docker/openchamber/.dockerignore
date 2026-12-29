@@ -8,3 +8,7 @@
 !bridge-owner.patch
 !runtime-entry.patch
 !openchamber-licence.txt
+!tools/
+!tools/browser-cli.mjs
+!tools/check-image.sh
+!tools/workspace

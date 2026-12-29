@@ -1,13 +1,13 @@
 ## About
 
-This repository builds the OpenChamber web image and development sandbox. The sandbox includes a headless browser CLI (Obscura and playwright-core). Behavior changes follow the [spec-driven workflow](openspec/README.md#working-a-change).
+One OpenChamber image supplies the web UI, development tools and headless browser CLI (Obscura and playwright-core). Behavior changes follow the [spec-driven workflow](openspec/README.md#working-a-change).
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
 | [`docker/openchamber/`](docker/openchamber/README.md) | App image, release automation, checks and local build instructions |
-| [`docker/sandbox/`](docker/sandbox/README.md) | Agent development image, container toolchains, shared caches, headless browser CLI and run-scoped temporary state |
+| [Workspace commands](docker/sandbox/README.md) | Tool inventory, shared caches, browser CLI and live execution boundaries |
 | [`skill/`](skill/README.md) | Agent-facing workspace skill: browser evidence and the development sandbox |
 
 ## Build and release

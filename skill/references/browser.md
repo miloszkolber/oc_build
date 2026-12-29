@@ -13,7 +13,7 @@ They do not share tabs, cookies or logins. A sandbox screenshot is not desktop a
 
 ## Commands
 
-Run through the deployment's sandbox service, from a mounted directory:
+Run through the `sandbox` helper in the live OpenChamber container, from a mounted directory:
 
 ```sh
 sandbox browser text https://example.com
