@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Discover eligible upstream releases, build/check independent deliverables and publish traceable artifacts while separating publication from host deployment.
+Discover eligible upstream releases, check the combined image and publish traceable artifacts while separating publication from host deployment.
 
 Source: [workflows](../../../.github/workflows/), [release discovery](../../../docker/openchamber/releases.mjs), [latest promotion](../../../docker/openchamber/latest.mjs), [Dependabot](../../../.github/dependabot.yml). Checks: [release tests](../../../docker/openchamber/releases.test.mjs), [latest tests](../../../docker/openchamber/latest.test.mjs) and image checks. No GitHub publication is established by running local unit tests.
 
@@ -17,11 +17,11 @@ Workflows SHALL build only their configured deliverables for relevant source cha
 
 | Workflow | Source trigger | Schedule (UTC) | Artifact |
 | --- | --- | --- | --- |
-| Build | `main` pushes matching app paths | Hourly `:17`, Monday `04:37` | App image |
-| Sandbox | Matching pushes to `main` and pull requests | Monday `04:23` | Checked sandbox image; pull requests do not publish |
+| Build | `main` pushes matching app or tool inputs | Hourly `:17`, Monday `04:37` | One app image with development tools |
+| Workspace tool checks | Pull requests matching the app directory or check workflow | None | Local check stage only, never published |
 | Documentation contracts | Matching pushes to `main` and pull requests | None | Local checker/tests and upstream strict validation |
 
-All three accept manual dispatch. The app workflow has no pull-request trigger; do not infer pre-merge coverage for its dependency updates.
+Build and documentation workflows accept manual dispatch. The publishing workflow has no pull-request trigger.
 
 ### Requirement: Least-privilege automation
 Jobs SHALL use SHA-pinned actions, credential-free checkout and scoped permissions.

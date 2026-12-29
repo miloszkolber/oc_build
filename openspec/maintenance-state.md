@@ -1,5 +1,9 @@
 # Maintenance state
 
+## Deployment change 2026-12-29: one image
+
+`2dedae8` combines workspace tools with OpenChamber. The application workflow now owns tool refreshes, the tool-only PR workflow does not publish and maintenance must not pull a separate sandbox. The verified running digest is `sha256:a3ccbb6c5a691ddc9a09aa1a592a5548560754eaa4f8b86c8aaa8d6c1bca620a`. The prior UI cutover is no longer pending. The plugin proof and update refusal passed on the live service. No dependency review cursor changed.
+
 ## Run 2026-12-28: restore effective patches and update Obscura
 
 Starting revision `1a0e9ac`, clean with no active changes or open PRs. Dependabot covers Actions only. Alerts remain disabled (403). Checkout 7.0.1 and setup-bun 2.2.0 match their current releases. The [2.12.1 build](https://github.com/miloszkolber/oc_build/actions/runs/52033111897) and later discovery runs passed. Promotion run `52073164794` failed during a digest-pinned pull. The log did not distinguish a daemon failure from the time or output bounds. Suppress progress with `--quiet` and classify future failures without logging daemon output. Keep all limits and provenance checks.

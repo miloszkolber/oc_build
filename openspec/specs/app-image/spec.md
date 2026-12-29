@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Package the upstream OpenChamber web release with the OS prerequisites it uses, while keeping OpenCode, Chromium and project build toolchains outside the runtime.
+Package the upstream OpenChamber web release and development tools in one runtime, while keeping OpenCode, Docker and Chromium outside it.
 
 Source: [Dockerfile](../../../docker/openchamber/Dockerfile), [entrypoint](../../../docker/openchamber/entrypoint.sh) and the strict patches. Commands: [package README](../../../docker/openchamber/README.md). Checks: [entrypoint regression](../../../docker/openchamber/entrypoint.test.mjs), [real image check](../../../docker/openchamber/check-image.mjs).
 
@@ -39,12 +39,12 @@ The entrypoint SHALL wait for an external OpenCode `/api/info` response with a s
 The fetch itself has no explicit deadline. Sixty attempts is not a bounded 60-second startup guarantee if a request hangs.
 
 ### Requirement: Runtime prerequisites
-The image SHALL support native shell/Git/SSH/process operations without a runtime package manager or bundled Chromium.
+One non-root Debian image SHALL provide the UI, shell, Git, SSH, process tools and development workspace without bundled Chromium or Docker.
 
 #### Scenario: Runtime contents
 - **WHEN** the assembled image is checked
-- **THEN** Bash, Git and its helpers, BusyBox applets, SSH and `ps` run with their required libraries under UID/GID 1000 with a resolvable `core` identity
-- **AND** no project package manager or browser is required inside the app image
+- **THEN** Bash, Git and its helpers, standard file utilities, SSH and `ps` run under UID/GID 1000 with a resolvable `core` identity
+- **AND** the app and development tool checks run against the same final image
 - **AND** the real-image check exercises PTY output and terminal cleanup, not just CLI health
 
 ### Requirement: Exact home checkout opt-in
@@ -65,15 +65,15 @@ The build SHALL use its declared base-image and runtime-artifact sources and ret
 
 #### Scenario: Base resolution
 - **WHEN** a Docker Hub base/frontend resolves
-- **THEN** it is pulled through `mirror.gcr.io`, while distroless comes from `gcr.io`
+- **THEN** it is pulled through `mirror.gcr.io`
 - **AND** a cache miss fails instead of an implicit direct-pull fallback
 - **AND** runtime licences accompany copied software
 
 #### Scenario: Verified runtime patch level
-- **WHEN** the Node.js runtime binary is installed over the distroless one
+- **WHEN** the Node.js application runtime is installed alongside development Node
 - **THEN** its official archive is downloaded over HTTPS and its pinned SHA-256 is verified before extraction
-- **AND** the image reports that pinned runtime version
-- **AND** the replacement stage adds no package manager or shell to the runtime
+- **AND** the application reports the pinned runtime version while the workspace wrapper selects development Node
+- **AND** the runtime archive supplies only the binary and license
 
 ### Requirement: Linux external bridge identity
 The image SHALL publish the Linux PID namespace with the external bridge owner and generate a plugin that validates the namespace, innermost PID and boot/start identity without sharing the host PID namespace.
